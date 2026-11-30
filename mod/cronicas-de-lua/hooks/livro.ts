@@ -558,7 +558,7 @@ function comandos(W: number, novaVersao?: string): { corpo: string; H: number; a
  * Uma página do Livro, `W` px de arte de largura, desenhada em `escala`.
  * As áreas de hover (troféus) vêm em px da arte, como os alvos da faixa.
  */
-export function paginaDoLivro(aba: AbaDoLivro, j: Jogo, W0: number, escala: number, novaVersao?: string): PaginaDoLivro {
+export function paginaDoLivro(aba: AbaDoLivro, j: Jogo, W0: number, escala: number, novaVersao?: string, versao?: string): PaginaDoLivro {
   const W = Math.max(LARGURA_MIN, Math.floor(W0))
   const d = new Doc()
   let p: { corpo: string; H: number; alt: string; alvos?: Alvo[] }
@@ -577,8 +577,11 @@ export function paginaDoLivro(aba: AbaDoLivro, j: Jogo, W0: number, escala: numb
   }
   // créditos (pedido do usuário): a assinatura do autor no pé de toda página, à direita
   const aw = (art('assinatura')['w'] as number) ?? 59
-  const H = p.H + 12
+  const H = p.H + 18 // +6: o dobro do respiro entre o conteúdo e a linha da versão/assinatura (pedido do usuário)
   const assinatura = `<use href="${d.img('assinatura')}" x="${W - 14 - aw}" y="${H - 19}" opacity="0.85"/>`
+  // a versão instalada no pé de toda página, à esquerda, no dourado dos títulos (pedido do usuário, 30/11/2026)
+  const rodapeVersao =
+    versao === undefined ? '' : `<text class="t" x="14" y="${H - 12}" style="font-family:'Silkscreen',monospace;font-size:8px;fill:${OURO};opacity:0.85">V ${esc(versao)}</text>`
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" width="${W * escala}" height="${H * escala}" viewBox="0 0 ${W} ${H}" shape-rendering="crispEdges">` +
     `<style>svg,image,use{image-rendering:crisp-edges;image-rendering:pixelated}${cssTexto()}${cssFonteLivro()}${d.css.join('')}</style>` +
@@ -586,6 +589,7 @@ export function paginaDoLivro(aba: AbaDoLivro, j: Jogo, W0: number, escala: numb
     moldura(W, H) +
     p.corpo +
     assinatura +
+    rodapeVersao +
     `</svg>`
   return { svg, largura: W * escala, altura: H * escala, alvos: p.alvos ?? [], alt: tx('livro.alt', { alt: p.alt }) }
 }

@@ -260,9 +260,10 @@ function readmeDosComandos(): string {
 const ESPERA_ATUALIZACAO = 3000
 
 /** A versão instalada (o plugin.json do próprio mod), validada; undefined se não deu para ler. */
+let versaoInstalada: string | undefined
 async function versaoLocal($: $): Promise<string | undefined> {
   try {
-    return versaoDoJson(await $.fs.read(`${$.plugin.root}/.claude-plugin/plugin.json`))
+    return (versaoInstalada = versaoDoJson(await $.fs.read(`${$.plugin.root}/.claude-plugin/plugin.json`)))
   } catch {
     return undefined
   }
@@ -1510,14 +1511,14 @@ function acoesDaFaixa($: $, els: Elementos, bt: Botoes, confirmando: boolean, ca
  * aberta, um SVG em modo imagem na largura do painel. Na estante de troféus,
  * as áreas de hover do app por cima de cada troféu mostram o nome do erro.
  */
-function livroNoPainel($: $, els: Elementos, jogo: Jogo, aba: AbaDoLivro, colunas: number, a: Ajustes, sup: Sup = 'desktop', nova: string | null = null) {
+function livroNoPainel($: $, els: Elementos, jogo: Jogo, aba: AbaDoLivro, colunas: number, a: Ajustes, sup: Sup = 'desktop', nova: string | null = null, versao?: string) {
   const { Box, Button, Link, Svg } = els
   const remota = sup !== 'desktop'
   const px = Math.max(200, colunas * (remota ? pxColunaDe(a, sup) : PX_CELULA) - 4)
   // pixel art em escala inteira: 2x quando a página cabe (o texto em 1x fica miúdo), senão 1x
   const escala = px >= 2 * LARGURA_LIVRO ? 2 : 1
   const W = Math.floor(px / escala)
-  const p = paginaDoLivro(aba, jogo, W, escala, nova ?? undefined)
+  const p = paginaDoLivro(aba, jogo, W, escala, nova ?? undefined, versao)
   const aj: Ajustes = { ...a, escala }
   return (
     <Box flexDirection="column" gap={1}>
@@ -2054,8 +2055,8 @@ export const register: Register = on => {
       const { Text } = els
       return <Text>{tx('livro.widget', { nivel: nivelDe(jogo.xp).nivel, paginas: paginasNoCiclo(jogo.paginas), trofeus: (jogo.trofeus ?? []).length })}</Text>
     }
-    const [aba, a, nova] = await Promise.all([read($, livroAba), lerAjustes($), read($, novaVersao)])
-    return livroNoPainel($, els, jogo, aba, e.props.bodyColumns, a, e.surface, nova)
+    const [aba, a, nova, versao] = await Promise.all([read($, livroAba), lerAjustes($), read($, novaVersao), versaoInstalada ?? versaoLocal($)])
+    return livroNoPainel($, els, jogo, aba, e.props.bodyColumns, a, e.surface, nova, versao)
   })
 
   // Mana e Mochila: o engine avisa quando os números mudam.
