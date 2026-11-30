@@ -2,6 +2,9 @@
 
 What changed in each version of The Chronicles of Lua. To update, run `/plugin marketplace update cronicas-de-lua` and then `/plugin update cronicas-de-lua@cronicas-de-lua`; in the desktop app, where `/plugin` only opens the plugins window, run `claude plugin marketplace update cronicas-de-lua` and `claude plugin update cronicas-de-lua@cronicas-de-lua` in the Terminal (`/cronicas updates` shows the same).
 
+## 1.1.7 · 2026-11-30
+- **Version in the Book:** every page of Lua's Book now shows the installed version in the bottom-left corner, across from the @geoaltran signature.
+
 ## 1.1.6 · 2026-11-27
 - **Fix (Windows):** the scene no longer gets cut off on the right in the desktop app on Windows. Text columns are narrower there, so the mod now starts from 7.9 px per column instead of the Mac's 8.9. If it's still off, `/cronicas ruler` and `/cronicas width <px>` calibrate it exactly.
 
