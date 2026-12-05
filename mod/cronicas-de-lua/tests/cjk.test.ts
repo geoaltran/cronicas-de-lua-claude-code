@@ -9,11 +9,15 @@ test('chinês, japonês e coreano desenham com a Fusion Pixel; os outros com a S
     usarIdioma(cod)
     expect(cssTexto()).toContain("font-family:'Fusion'")
     expect(cssTexto()).not.toContain("'Silkscreen'")
-    expect(cssFonteLonga()).toContain("'Fusion Longa'")
+    expect(cssTexto()).toContain("'Fusion Longa'")
+    // app 18.x (02/12/2026): nenhuma fonte embutida (Svg com fonte vira só o alt)
+    expect(cssTexto()).not.toContain('@font-face')
+    expect(cssFonteLonga()).toBe('')
   }
   usarIdioma('pt-BR')
   expect(cssTexto()).toContain("font-family:'Silkscreen'")
   expect(cssTexto()).not.toContain('Fusion')
+  expect(cssTexto()).not.toContain('@font-face')
 })
 
 test('a quebra CJK não começa linha com pontuação e não parte palavra coreana', () => {

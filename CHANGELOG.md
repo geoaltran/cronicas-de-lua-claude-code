@@ -2,6 +2,9 @@
 
 What changed in each version of The Chronicles of Lua. To update, run `/plugin marketplace update cronicas-de-lua` and then `/plugin update cronicas-de-lua@cronicas-de-lua`; in the desktop app, where `/plugin` only opens the plugins window, run `claude plugin marketplace update cronicas-de-lua` and `claude plugin update cronicas-de-lua@cronicas-de-lua` in the Terminal (`/cronicas updates` shows the same).
 
+## 1.1.8 · 2026-12-05
+- **Fix (desktop app):** after the Claude desktop app update of December 2, the band showed only a line of text ("The Chronicles of Lua: Lua …") instead of the scene, bars and buttons. The new app refuses pictures that carry their own font, so for now the band's text uses your system font. The pixel lettering comes back in a later version.
+
 ## 1.1.7 · 2026-11-30
 - **Version in the Book:** every page of Lua's Book now shows the installed version in the bottom-left corner, across from the @geoaltran signature.
 

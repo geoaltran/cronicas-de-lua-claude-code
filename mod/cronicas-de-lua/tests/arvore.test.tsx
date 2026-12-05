@@ -19,7 +19,10 @@ test('a faixa inteira (cena e balões) fica abaixo do teto do app, com os chefõ
     for (const nome of ['relojoeiro', 'ignis']) {
       await cmd(`chefao ${nome}`)
       await clock.advance(1500)
-      expect(JSON.stringify(await ui.drawn()).length).toBeLessThan(TETO_ARVORE)
+      const arvore = JSON.stringify(await ui.drawn())
+      expect(arvore.length).toBeLessThan(TETO_ARVORE)
+      // app 18.x (02/12/2026): Svg em modo imagem com fonte embutida vira só o alt
+      expect(arvore.includes('@font-face')).toBe(false)
     }
     await ui.unmount()
   }

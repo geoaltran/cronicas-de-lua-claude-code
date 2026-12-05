@@ -15,7 +15,16 @@ export const fusion = () => FONTES_CJK[idioma()]
 /** Se o idioma atual escreve com letras CJK (largura e quebra de linha diferentes). */
 export const ehCJK = () => fusion() !== undefined
 
-const face = (familia: string, url: string, extra = '') => `@font-face{font-family:'${familia}';src:url(${url}) format('woff2')${extra}}`
+/**
+ * Desde o app desktop 18.x (02/12/2026), um Svg em modo imagem (sem isInteractive)
+ * que embute fonte é recusado: o app mostra o `alt` no lugar do desenho (a faixa
+ * inteira some). Enquanto as letras não viram desenho, nenhuma fonte é embutida e
+ * o texto cai na fonte do sistema (as listas de famílias abaixo).
+ */
+const EMBUTIR_FONTES = false
+
+const face = (familia: string, url: string, extra = '') =>
+  EMBUTIR_FONTES ? `@font-face{font-family:'${familia}';src:url(${url}) format('woff2')${extra}}` : ''
 
 /** A lista de famílias dos textos curtos (barras, títulos, nome do chefão). */
 export const familiaCurta = () => (ehCJK() ? "'Fusion','Fusion Longa',ui-monospace,monospace" : "'Silkscreen',ui-monospace,monospace")
@@ -34,7 +43,7 @@ export function cssTexto(semCurta = false): string {
     '.m{text-anchor:middle}.e{text-anchor:end}.n{fill:#e9d9ff}.b{font-size:12px}.b8{font-size:8px}' +
     // textos longos (balões, aviso de lua nova): Pixelify Sans, com minúsculas; ou a Fusion, sempre em 12 px
     (f === undefined
-      ? ".l{font-family:'Pixelify Sans','Silkscreen',ui-monospace,monospace;font-weight:500;font-size:10px}"
+      ? ".l{font-family:'Pixelify Sans','Silkscreen',system-ui,sans-serif;font-weight:500;font-size:10px}"
       : ".l{font-family:'Fusion Longa','Fusion',sans-serif;font-weight:400;font-size:12px}")
   )
 }
