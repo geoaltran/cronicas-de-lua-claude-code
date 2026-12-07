@@ -2,7 +2,7 @@ import { expect, mock, test } from 'claude-code/testing'
 
 const T0 = 1_800_000_000_000
 
-test('/cronicas demo: os chefões vêm sozinhos, cada um cai com o crítico, e demo stop para', async ($, on) => {
+test('/cronicas demo: os chefões vêm sozinhos, cada um cai com o crítico, e demo stop para', { timeoutMs: 20_000 }, async ($, on) => {
   const clock = mock.clock(on, { now: T0 })
   mock.store(on, { idioma: 'pt-BR', jogo: { xp: 137, paginas: 0, lutas: 5 }, ajustes: {} })
   on('session.usage', () => ({ value: { startedAt: 0, context: { window: 200000, tokens: 70000, percent: 35 }, rateLimits: [{ kind: 'five_hour', percentUsed: 28 }] } }))

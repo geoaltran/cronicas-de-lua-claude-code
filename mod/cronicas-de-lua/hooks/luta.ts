@@ -345,7 +345,7 @@ export function posesDaLua(l: Luta, rt: Roteiro = roteiro(l)): Pose[] {
   }
   acoes.sort((a, b) => a.de - b.de)
   const ent = l.t0 + ENTRA
-  const poses: Pose[] = [{ de: -Infinity, ate: ent, nome: 'entrada', qs: ANDAR, desde: 0, repete: true }]
+  const poses: Pose[] = [{ de: -Infinity, ate: ent, nome: 'entrada', qs: l.fixo === true ? PARADA : ANDAR, desde: 0, repete: true }]
   const parada = (de: number, ate: number): Pose => ({ de, ate, nome: 'lua_parada', qs: PARADA, desde: 0, repete: true })
   let t = ent
   for (const a of acoes) {

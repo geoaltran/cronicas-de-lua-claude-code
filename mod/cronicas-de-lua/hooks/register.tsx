@@ -815,7 +815,7 @@ async function golpeDeComando($: $, ch: Chefao): Promise<void> {
   }
   const comeco = nova as Luta | null
   if (comeco !== null && comeco.t0 <= agora) {
-    await update($, caminho, c => (c.andando ? { ...c, ate: comeco.t0 + ENTRA } : c))
+    await update($, caminho, c => (c.andando ? (comeco.fixo === true ? { andando: false, desde: agora, dist0: distancia(c, agora) } : { ...c, ate: comeco.t0 + ENTRA }) : c))
   }
   const fim = agora + 1
   const dano = DANO_COMANDO
@@ -906,7 +906,7 @@ async function lutaDeMentira($: $, tool: string, ok: boolean, dano: number): Pro
   })
   const comeco = nova as Luta | null
   if (comeco !== null && comeco.t0 <= agora) {
-    await update($, caminho, c => (c.andando ? { ...c, ate: comeco.t0 + ENTRA } : c))
+    await update($, caminho, c => (c.andando ? (comeco.fixo === true ? { andando: false, desde: agora, dist0: distancia(c, agora) } : { ...c, ate: comeco.t0 + ENTRA }) : c))
   }
   await revisar($)
   $.clock.after(DEMO_LUTA_MS, () => {
@@ -2160,7 +2160,7 @@ export const register: Register = on => {
     // começou agora: a Lua para quando o monstro chegar
     const comeco = nova as Luta | null
     if (comeco !== null && comeco.t0 <= agora) {
-      await update($, caminho, c => (c.andando ? { ...c, ate: comeco.t0 + ENTRA } : c))
+      await update($, caminho, c => (c.andando ? (comeco.fixo === true ? { andando: false, desde: agora, dist0: distancia(c, agora) } : { ...c, ate: comeco.t0 + ENTRA }) : c))
     }
     await revisar($)
     let ok = false
