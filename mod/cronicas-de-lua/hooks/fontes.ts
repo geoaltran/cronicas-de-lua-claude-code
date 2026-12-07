@@ -6,7 +6,7 @@
 // das duas, em três recortes por idioma (cena, balões, Livro; construir_mod.py),
 // porque a cena mais pesada tem pouca folga. O CSS lista as famílias em
 // sequência: a letra que falta num recorte cai no seguinte que estiver embutido.
-import { FONTE, FONTE_LONGA, FONTES_CJK } from './arte'
+import { FONTE, FONTE_LONGA, FONTES_CJK, LETRAS_PX } from './arte'
 import { idioma } from './t'
 
 /** Os recortes da Fusion Pixel do idioma atual, ou undefined fora do chinês, japonês e coreano. */
@@ -140,4 +140,196 @@ export function quebrarPorLargura(s: string, max: number, medida: (s: string) =>
     linhas.push(atual)
   }
   return linhas
+}
+
+// ---------------------------------------------------------------- letras em pixel
+
+/**
+ * Letras desenhadas como formas (o app 18.x não aceita fonte embutida num Svg
+ * sem isInteractive). O mapa LETRAS_PX (arte.ts, de letras_pixel.py) traz cada
+ * letra de cada fonte e tamanho usados, rasterizada sem suavização: k = Silkscreen
+ * (8, 12, 16, 24), p = Pixelify Sans 500 (10, 12, 14, 15), f12_<idioma> = Fusion
+ * Pixel 12 (chinês, japonês e coreano, que usam sempre 12 px).
+ *
+ * Forma (provada no app em 07/12/2026, as duas aparecem): 'path' = um <path> só
+ * por texto, já posicionado, com retângulos de 1 px unidos; o contorno escuro é
+ * o stroke da classe .t com paint-order (pinta o contorno do texto inteiro e
+ * depois o miolo, como o <text> fazia). 'use' = uma forma por letra nas defs e
+ * um <use> por letra (menor quando as letras se repetem; precisa de defs).
+ */
+export type EstiloPx = {
+  /** posição: x da âncora e y da linha de base, como no <text> */
+  x: number
+  y: number
+  /** 'curta' (Silkscreen; barras, títulos) ou 'longa' (Pixelify; balões, Livro). Padrão: curta */
+  familia?: 'curta' | 'longa'
+  /** em px, como o font-size do <text>. Padrão: 12 (curta), 10 (longa); no CJK é sempre 12 */
+  tamanho?: number
+  ancora?: 'start' | 'middle' | 'end'
+  /** classes CSS (padrão 't': miolo claro com contorno escuro); vale o .n, o fill no style... */
+  classe?: string
+  /** estilo extra, ex. 'fill:#ffe27a' */
+  style?: string
+  /** forma 'use': coletor das defs do Svg (sem ele, as defs vão junto do texto) */
+  defs?: string[]
+  forma?: 'path' | 'use'
+}
+
+type Letra = { av: number; r: readonly (readonly [number, number, number, number])[] }
+
+const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'
+
+function bitsDe(b64: string): number[] {
+  const out: number[] = []
+  let acc = 0
+  let n = 0
+  for (const c of b64) {
+    acc = (acc << 6) | B64.indexOf(c)
+    n += 6
+    while (n >= 8) {
+      n -= 8
+      const byte = (acc >> n) & 0xff
+      for (let k = 7; k >= 0; k--) out.push((byte >> k) & 1)
+    }
+  }
+  return out
+}
+
+/** Corridas de pixels por linha, unidas na vertical quando iguais: [x, y, w, h]. */
+function retangulos(bits: number[], w: number, h: number, x0: number, y0: number): [number, number, number, number][] {
+  const out: [number, number, number, number][] = []
+  let abertos = new Map<string, [number, number, number, number]>()
+  for (let y = 0; y <= h; y++) {
+    const agora = new Map<string, [number, number, number, number]>()
+    let x = 0
+    while (y < h && x < w) {
+      if (bits[y * w + x] === 1) {
+        let x1 = x
+        while (x1 < w && bits[y * w + x1] === 1) x1++
+        const k = `${x},${x1 - x}`
+        const r = abertos.get(k)
+        if (r !== undefined) {
+          r[3]++
+          abertos.delete(k)
+          agora.set(k, r)
+        } else {
+          agora.set(k, [x0 + x, y0 + y, x1 - x, 1])
+        }
+        x = x1
+      } else {
+        x++
+      }
+    }
+    for (const r of abertos.values()) out.push(r)
+    abertos = agora
+  }
+  return out
+}
+
+const cacheLetras = new Map<string, Letra | null>()
+
+function letra(estilo: string, ch: string): Letra | null {
+  const chave = estilo + '\u0000' + ch
+  const pronta = cacheLetras.get(chave)
+  if (pronta !== undefined) return pronta
+  const cod = LETRAS_PX[estilo]?.[ch]
+  let l: Letra | null = null
+  if (cod !== undefined) {
+    const p = cod.split(',')
+    const av = Number(p[0])
+    if (p.length === 1) {
+      l = { av, r: [] }
+    } else {
+      const [x0, y0, w, h] = p.slice(1, 5).map(Number) as [number, number, number, number]
+      l = { av, r: retangulos(bitsDe(p[5] ?? ''), w, h, x0, y0) }
+    }
+  }
+  cacheLetras.set(chave, l)
+  return l
+}
+
+const TAMANHOS = { curta: [8, 12, 16, 24], longa: [10, 12, 14, 15] } as const
+
+/** A chave do mapa para uma família e tamanho no idioma atual. */
+export function estiloDoMapa(familia: 'curta' | 'longa' = 'curta', tamanho?: number): string {
+  if (ehCJK()) return `f12_${idioma()}`
+  const lista = TAMANHOS[familia]
+  const alvo = tamanho ?? (familia === 'curta' ? 12 : 10)
+  const t = lista.reduce((a, b) => (Math.abs(b - alvo) < Math.abs(a - alvo) ? b : a))
+  return (familia === 'curta' ? 'k' : 'p') + t
+}
+
+/** A letra no estilo; se faltar, a de outro mapa de mesmo tamanho (CJK fora do idioma) ou um vão. */
+function letraOuVao(estilo: string, ch: string, tam: number): Letra {
+  const l = letra(estilo, ch)
+  if (l !== null) return l
+  for (const outro of ['f12_zh-CN', 'f12_ja', 'f12_ko']) {
+    const o = letra(outro, ch)
+    if (o !== null) return o
+  }
+  return { av: Math.round(tam / 2), r: [] }
+}
+
+/** Largura de um texto pelos avanços reais das letras desenhadas. */
+export function larguraPx(s: string, familia: 'curta' | 'longa' = 'curta', tamanho?: number): number {
+  const e = estiloDoMapa(familia, tamanho)
+  let w = 0
+  for (const ch of s) w += letraOuVao(e, ch, tamanho ?? 12).av
+  return w
+}
+
+/** Medida para quebrarPorLargura (CJK e latim) pelas letras desenhadas. */
+export const medidaPx = (familia: 'curta' | 'longa' = 'longa', tamanho?: number) => (s: string) => larguraPx(s, familia, tamanho)
+
+/** dx dy com o menos servindo de separador (o espaço vira %20 no endereço do Svg). */
+const par = (a: number, b: number) => `${a}${b < 0 ? '' : ' '}${b}`
+
+/** O texto como formas em pixel (pedaço de SVG), no lugar de um <text>. */
+export function textoEmPixels(s: string, estilo: EstiloPx): string {
+  const familia = estilo.familia ?? 'curta'
+  const e = estiloDoMapa(familia, estilo.tamanho)
+  const tam = estilo.tamanho ?? 12
+  const letras = [...s].map(ch => [ch, letraOuVao(e, ch, tam)] as const)
+  const largura = letras.reduce((w, [, l]) => w + l.av, 0)
+  const x = Math.round(estilo.x - (estilo.ancora === 'middle' ? largura / 2 : estilo.ancora === 'end' ? largura : 0))
+  const y = Math.round(estilo.y)
+  const attrs = ` class="${estilo.classe ?? 't'}"${estilo.style === undefined ? '' : ` style="${estilo.style}"`}`
+  if (estilo.forma === 'use') {
+    const defs: string[] = []
+    let usos = ''
+    let cx = 0
+    for (const [ch, l] of letras) {
+      if (l.r.length > 0) {
+        const id = `L${e.replace(/[^a-zA-Z0-9]/g, '')}_${(ch.codePointAt(0) ?? 0).toString(36)}`
+        let d = 'M0 0'
+        let px = 0
+        let py = 0
+        for (const [rx, ry, rw, rh] of l.r) {
+          d += `m${par(rx - px, ry - py)}h${rw}v${rh}h${-rw}z`
+          px = rx
+          py = ry
+        }
+        const def = `<path id="${id}" d="${d}"/>`
+        const alvo = estilo.defs ?? defs
+        if (!alvo.includes(def)) alvo.push(def)
+        usos += `<use href="#${id}" x="${cx}"/>`
+      }
+      cx += l.av
+    }
+    const proprias = defs.length > 0 ? `<defs>${defs.join('')}</defs>` : ''
+    return `${proprias}<g${attrs} transform="translate(${x} ${y})">${usos}</g>`
+  }
+  let d = `M${x} ${y}`
+  let px = x
+  let py = y
+  let cx = x
+  for (const [, l] of letras) {
+    for (const [rx, ry, rw, rh] of l.r) {
+      d += `m${par(cx + rx - px, y + ry - py)}h${rw}v${rh}h${-rw}z`
+      px = cx + rx
+      py = y + ry
+    }
+    cx += l.av
+  }
+  return d.length <= `M${x} ${y}`.length ? '' : `<path${attrs} d="${d}"/>`
 }

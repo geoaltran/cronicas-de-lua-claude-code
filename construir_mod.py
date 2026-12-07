@@ -555,6 +555,14 @@ def fontes_cjk(mod: Path) -> dict:
     return out
 
 
+def letras_px() -> dict:
+    """O mapa de letras em pixel dos 8 idiomas (o app 18.x não aceita fonte embutida)."""
+    import letras_pixel
+    m = letras_pixel.mapa()
+    print("Letras em pixel: " + " · ".join(f"{k} {len(v)}" for k, v in m.items()))
+    return m
+
+
 def marca():
     """A marca animada da abertura (assets/marca/animacao/, via marca_svg.py)."""
     import marca_svg  # aqui dentro: marca_svg importa este arquivo
@@ -589,6 +597,8 @@ def main():
         "// Fusion Pixel por idioma (zh-CN, ja, ko): recortes da cena, dos balões e do Livro.",
         f"export const FONTES_CJK: Record<string, {{ cena: string; baloes: string; livro: string }}> = {json.dumps(fontes_cjk(mod))}",
         f"export const META = {json.dumps(meta, ensure_ascii=False)} as const",
+        "// Letras em pixel (letras_pixel.py): {estilo: {letra: 'avanço,x0,y0,w,h,bits'}}; k=Silkscreen, p=Pixelify, f12_<idioma>=Fusion.",
+        f"export const LETRAS_PX: Record<string, Record<string, string>> = {json.dumps(letras_px(), ensure_ascii=False)}",
         "// Marca animada (marca_svg.py): miolo em px nativos + CSS; usada na tela de abertura.",
         f"export const MARCA = {json.dumps(marca())} as const",
         "export const ARTE: Record<string, Arte> = {",
