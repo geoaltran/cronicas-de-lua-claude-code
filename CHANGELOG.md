@@ -2,6 +2,11 @@
 
 What changed in each version of The Chronicles of Lua. To update, run `/plugin marketplace update cronicas-de-lua` and then `/plugin update cronicas-de-lua@cronicas-de-lua`; in the desktop app, where `/plugin` only opens the plugins window, run `claude plugin marketplace update cronicas-de-lua` and `claude plugin update cronicas-de-lua@cronicas-de-lua` in the Terminal (`/cronicas updates` shows the same).
 
+## 1.2.0 · 2026-12-07
+- **Pixel lettering is back.** Every word in the game (bars, boss names, stage titles, tooltips, the new-moon notice and Lua's Book) is drawn as pixel art again, without embedding a font, so it works in the new desktop app.
+- **Easier to read:** long texts (tooltips and the Book) now use Silkscreen, the same pixel font as the bars, instead of Pixelify Sans, whose letters and numbers came out bent at small sizes. Chinese, Japanese and Korean keep Fusion Pixel.
+- **Fix:** while a boss is on stage, a new tool call no longer makes Lua walk and the scenery scroll while the boss stands still.
+
 ## 1.1.8 · 2026-12-05
 - **Fix (desktop app):** after the Claude desktop app update of December 2, the band showed only a line of text ("The Chronicles of Lua: Lua …") instead of the scene, bars and buttons. The new app refuses pictures that carry their own font, so for now the band's text uses your system font. The pixel lettering comes back in a later version.
 

@@ -129,6 +129,6 @@ Lunária 有 9 个生物群系，旅程的每一段各有一个，每个都处�
 ## 许可
 - **代码**（Python 脚本、`mod/`）：**MIT**，见 [`LICENSE`](LICENSE)。
 - **美术与角色**（`assets/` 中的全部内容、模组内嵌的美术、音效和预览图）：**© 2026 George Altran (@geoaltran)，[CC BY-NC 4.0](LICENSE-ART)**。欢迎分享、二次创作和同人创作，只需注明 **"Art by George Altran (@geoaltran)"** 并附上链接。**未经授权不得用于商业用途**；商业授权可另行洽谈。
-- **字体**：Silkscreen、Pixelify Sans 和 Fusion Pixel Font（中文、日语、韩语），**SIL Open Font License 1.1**（许可证文件与字体放在一起）。
+- **字体**：Silkscreen 和 Fusion Pixel Font（中文、日语、韩语），**SIL Open Font License 1.1**（许可证文件与字体放在一起）。
 
 具有法律效力的是英文版许可文本。完整致谢见 [`CREDITS.md`](CREDITS.md)。

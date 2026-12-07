@@ -129,6 +129,6 @@ Lunária には 9 つのバイオームがあり、旅の区切りごとに 1 �
 ## ライセンス
 - **コード**（Python スクリプト、`mod/`）：**MIT**。[`LICENSE`](LICENSE) を参照。
 - **アートとキャラクター**（`assets/` のすべて、Mod に埋め込まれたアート、サウンド、プレビュー）：**© 2026 George Altran (@geoaltran)、[CC BY-NC 4.0](LICENSE-ART)**。共有、リミックス、ファンアートは大歓迎です。リンクとともに **「Art by George Altran (@geoaltran)」** とクレジットしてください。許可なく**商用利用はできません**。商用ライセンスはご相談ください。
-- **フォント**：Silkscreen、Pixelify Sans、Fusion Pixel Font（中国語・日本語・韓国語）、**SIL Open Font License 1.1**（ライセンスファイルはフォントと同じ場所にあります）。
+- **フォント**：Silkscreen、Fusion Pixel Font（中国語・日本語・韓国語）、**SIL Open Font License 1.1**（ライセンスファイルはフォントと同じ場所にあります）。
 
 法的に有効なのは英語のライセンス本文です。クレジットの全文は [`CREDITS.md`](CREDITS.md) にあります。

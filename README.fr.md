@@ -129,6 +129,6 @@ Le jeu parle anglais, portugais, espagnol, français, allemand, chinois, japonai
 ## Licence
 - **Code** (scripts Python, `mod/`) : **MIT**, voir [`LICENSE`](LICENSE).
 - **Art et personnages** (tout ce qui se trouve dans `assets/`, l'art intégré au mod, les sons et les aperçus) : **© 2026 George Altran (@geoaltran), [CC BY-NC 4.0](LICENSE-ART)**. Partage-le, remixe-le, fais du fan art : il suffit de créditer **« Art by George Altran (@geoaltran) »** avec un lien. **Pas d'usage commercial** sans autorisation ; une licence commerciale est disponible sur demande.
-- **Polices** : Silkscreen, Pixelify Sans et Fusion Pixel Font (chinois, japonais et coréen), **SIL Open Font License 1.1** (les licences sont à côté d'elles).
+- **Polices** : Silkscreen et Fusion Pixel Font (chinois, japonais et coréen), **SIL Open Font License 1.1** (les licences sont à côté d'elles).
 
 Seul le texte juridique de la licence en anglais fait foi. Crédits complets dans [`CREDITS.md`](CREDITS.md).

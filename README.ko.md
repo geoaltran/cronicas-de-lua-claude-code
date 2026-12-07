@@ -129,6 +129,6 @@ Lunária에는 여정의 구간마다 하나씩, 9개의 바이옴이 있습니�
 ## 라이선스
 - **코드**(Python 스크립트, `mod/`): **MIT**, [`LICENSE`](LICENSE) 참고.
 - **아트와 캐릭터**(`assets/`의 모든 것, 모드에 내장된 아트, 사운드, 미리보기): **© 2026 George Altran (@geoaltran), [CC BY-NC 4.0](LICENSE-ART)**. 공유, 리믹스, 팬아트 모두 환영합니다. 링크와 함께 **"Art by George Altran (@geoaltran)"**이라고 출처만 밝혀 주세요. 허가 없이 **상업적으로 이용할 수 없습니다**. 상업용 라이선스는 문의해 주세요.
-- **글꼴**: Silkscreen, Pixelify Sans, Fusion Pixel Font(중국어·일본어·한국어), **SIL Open Font License 1.1**(라이선스 파일은 글꼴과 같은 곳에 있습니다).
+- **글꼴**: Silkscreen, Fusion Pixel Font(중국어·일본어·한국어), **SIL Open Font License 1.1**(라이선스 파일은 글꼴과 같은 곳에 있습니다).
 
 법적 효력이 있는 것은 영어로 된 라이선스 원문입니다. 전체 크레디트는 [`CREDITS.md`](CREDITS.md)에 있습니다.
