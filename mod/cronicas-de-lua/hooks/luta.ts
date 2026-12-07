@@ -7,9 +7,9 @@
 // redesenho no meio da luta continua do mesmo ponto. Ritmo de previa_luta.py
 // (quadros de 70 ms).
 import { META } from './arte'
-import { ANDAR, type Doc, PARADA, type Q, art, comH2, esc, mod, r, sorteio } from './base'
+import { ANDAR, type Doc, PARADA, type Q, art, comH2, mod, r, sorteio } from './base'
 import type { Caminho, Golpe, Luta, TipoTrofeu } from '../types'
-import { ehCJK, larguraCurta } from './fontes'
+import { ehCJK, larguraPx, textoEmPixels } from './fontes'
 import { t } from './t'
 
 /** Um quadro do roteiro (como em previa_luta.py). */
@@ -631,12 +631,14 @@ export function desenharLuta(d: Doc, l: Luta, p: Palco): DesenhoLuta {
         efeitos += d.janela(i, i + 6 * 55, agora, d.tira('impacto', ax - 15, ay - 15, 31, 31, [0, 1, 2, 3, 4, 5].map(q => [q, 55] as const), agora - i, false))
         const valor = g?.critico ?? critico1(g?.dano ?? 0)
         const num = numero(d, `-${valor}`, 'xp', 3)
-        // CJK: a Fusion em 24 px (o dobro exato do tamanho nativo; 16 borraria), e a palavra inteira dentro da cena
+        // CJK: a Fusion 12 ampliada 2x (24 px; 16 borraria), e a palavra inteira dentro da cena
         const palavra = t('luta.critico')
-        const meia = ehCJK() ? larguraCurta(palavra) : num.w / 2
+        const meia = ehCJK() ? larguraPx(palavra) : num.w / 2
         const cx = r(Math.min(Math.max(mx + mi.w / 2, Math.max(num.w / 2, meia) + 4), W - Math.max(num.w / 2, meia) - 4))
         const ny = Math.max(ay - 16, 44)
-        const txt = `<text class="t m" x="${cx}" y="${ny - 6}" style="font-size:${ehCJK() ? 24 : 16}px;fill:#ff3b4e">${esc(palavra)}</text>`
+        const txt = ehCJK()
+          ? `<g transform="translate(${cx},${ny - 6}) scale(2)">${textoEmPixels(palavra, { x: 0, y: 0, ancora: 'middle', style: 'fill:#ff3b4e;stroke-width:1px' })}</g>`
+          : textoEmPixels(palavra, { x: cx, y: ny - 6, tamanho: 16, ancora: 'middle', style: 'fill:#ff3b4e' })
         efeitos += d.janela(i + 2 * F, i + 22 * F, agora, d.pista(subindo(i + 2 * F, 20, 1), agora, txt + `<g transform="translate(${r(cx - num.w / 2)},${ny})">${num.svg}</g>`))
       }
     } else if (i + 14 * F > agora && cabe(a.a)) {
@@ -714,7 +716,7 @@ export function desenharLuta(d: Doc, l: Luta, p: Palco): DesenhoLuta {
       }
       efeitos += d.janela(t1, t2 + DESFAZ, agora, d.pista(pts, agora, corpoT))
       // "+TROFÉU" sobre ele e estrelinhas piscando em volta
-      const txt = `<text class="t m" x="${r(mx + mi.w / 2)}" y="${gy - 8}" style="fill:#ffe27a">${esc(t('luta.trofeu'))}</text>`
+      const txt = textoEmPixels(t('luta.trofeu'), { x: r(mx + mi.w / 2), y: gy - 8, ancora: 'middle', style: 'fill:#ffe27a' })
       efeitos += d.janela(t1 + 2 * F, t2, agora, d.pista(subindo(t1 + 2 * F, 4, 1), agora, txt))
       const cantos: [number, number][] = [[-10, 6], [tw + 3, 14], [-6, th - 22], [tw - 1, th - 30]]
       cantos.forEach(([ex, ey], j) => {

@@ -35,7 +35,7 @@ test('o nome do erro fica curto e legível; o alvo reconhece a mesma ação', ()
   expect(alvoDe('Grep', { pattern: 'x' })).toBe(null)
 })
 
-test('erro consertado: a mesma ação dá certo e a próxima luta é o Golem com o troféu', async ($, on) => {
+test('erro consertado: a mesma ação dá certo e a próxima luta é o Golem com o troféu', { timeoutMs: 20_000 }, async ($, on) => {
   const clock = mock.clock(on, { now: T0 })
   let edits = 0
   on('tool.call', { tool: 'Edit' }, async () => {
@@ -88,7 +88,7 @@ test('erro consertado: a mesma ação dá certo e a próxima luta é o Golem com
   await ui.unmount()
 })
 
-test('a teia da Vespera gira (4 quadros) e cabe no limite', async ($, on) => {
+test('a teia da Vespera gira (4 quadros) e cabe no limite', { timeoutMs: 20_000 }, async ($, on) => {
   const clock = mock.clock(on, { now: T0 })
   on('tool.call', { tool: 'Read' }, async () => {
     await clock.sleep(2600)

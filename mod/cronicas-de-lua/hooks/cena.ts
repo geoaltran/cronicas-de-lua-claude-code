@@ -4,7 +4,7 @@
 // animação usa um atraso negativo calculado do relógio, então um redesenho
 // continua exatamente de onde a cena estava (sem pulo).
 import { MARCA, META } from './arte'
-import { cssFonteLonga, cssTexto, ehCJK, larguraCurta, larguraLonga, quebrarPorLargura } from './fontes'
+import { coletarTextos, cssTexto, ehCJK, larguraPx, medidaPx, quebrarPorLargura, textoEmPixels } from './fontes'
 import { ANDAR, Doc, P, PARADA, type Q, art, esc, mod, r, sorteio } from './base'
 import type { Caminho, Chefao, Hud, Luta, Passagem } from '../types'
 import { desenharLuta } from './luta'
@@ -62,12 +62,8 @@ export type Vista = {
   economia?: boolean
   /** Sem a assinatura do autor (último recurso quando o SVG passa do limite do app). */
   semAssinatura?: boolean
-  /** Um texto longo pode aparecer (balões visíveis ou aviso de lua nova): embute a Pixelify Sans. */
-  textoLongo?: boolean
   /** Hora (ms) em que a tela de abertura começou; some sozinha em ABERTURA.fim. */
   abertura?: number
-  /** Sem a Pixelify embutida (último recurso do limite: o aviso de lua nova usa a fonte do sistema). */
-  semFonteLonga?: boolean
   /** Bioma à força (testes e prévia); sem isso, o da página da jornada. */
   bioma?: string
   /** A passagem de fase em andamento (o chefão do bioma caiu). */
@@ -1887,8 +1883,9 @@ function lua(d: Doc, v: Vista, desmaiada: boolean, naLuta?: { corpo: string; tri
 
 // ---------------------------------------------------------------- HUD
 
-function texto(x: number, y: number, s: string, classe = 'm'): string {
-  return `<text class="t ${classe}" x="${x}" y="${y}">${esc(s)}</text>`
+/** Texto curto (Silkscreen ou Fusion) em pixel, com o contorno escuro da classe .t. */
+function texto(x: number, y: number, s: string, classe = '', tamanho = 12, ancora: 'start' | 'middle' | 'end' = 'start', defs?: string[]): string {
+  return textoEmPixels(s, { x, y, tamanho, ancora, classe: `t${classe === '' ? '' : ` ${classe}`}`, ...(defs === undefined ? {} : { forma: 'use', defs }) })
 }
 
 /** Um texto que troca com o tempo (SMIL): [início s, fim s, texto]. */
@@ -1963,16 +1960,16 @@ function barra(d: Doc, x: number, y: number, larguraBarra: number, b: Barra, ago
   // nome à esquerda e valor à direita, numa linha acima da barra
   // nome e valor das barras: maiores e em caixa alta (leitura melhor). Se não
   // couberem juntos na largura da barra, o nome encurta (LUZ, MANA...).
-  // (o "lua nova" do fim da contagem não conta: nessa hora a faixa é redesenhada)
-  // letra de 8 px (faixa estreita): a Silkscreen mede ~6 px por letra; CJK fica em 12
-  const oito = letraPequena && !ehCJK()
-  const larg8 = (s: string) => larguraCurta(s, oito ? 6 : 9)
-  const tam = oito ? 'b8' : 'b'
-  const maiorValor = Math.max(...[b.valor, ...(b.valores ?? []).filter(t => Number.isFinite(t[1])).map(t => t[2])].map(v => larg8(v)))
-  const cabe = larg8(b.nome) + 10 + maiorValor <= larguraBarra - 4
-  const nome = texto(2, 8, (cabe ? b.nome : nomeCurto(b.tipo)).toUpperCase(), `n ${tam}`)
-  const valor = (s: string) => texto(larguraBarra - 2, 8, s.toUpperCase(), `e ${tam}`)
-  const textos = nome + (b.valores !== undefined ? textoNoTempo(b.valores, t => valor(t[2])) : valor(b.valor))
+  // O "lua nova" do fim da contagem também conta: a faixa só é redesenhada 400 ms
+  // depois e, nesse meio-tempo, ele fica ao lado do nome.
+  // letra de 8 px (faixa estreita); CJK fica em 12. Medida pelas letras desenhadas.
+  const tam = letraPequena && !ehCJK() ? 8 : 12
+  const maiorValor = Math.max(...[b.valor, ...(b.valores ?? []).map(t => t[2])].map(v => larguraPx(v.toUpperCase(), 'curta', tam)))
+  const cabe = larguraPx(b.nome.toUpperCase(), 'curta', tam) + 10 + maiorValor <= larguraBarra - 4
+  const nome = texto(2, 8, (cabe ? b.nome : nomeCurto(b.tipo)).toUpperCase(), 'n', tam)
+  const valor = (s: string, defs?: string[]) => texto(larguraBarra - 2, 8, s.toUpperCase(), '', tam, 'end', defs)
+  // a contagem do luar (até 60 valores): letras nas defs, reaproveitadas (forma 'use')
+  const textos = nome + (b.valores !== undefined ? textoNoTempo(b.valores, t => valor(t[2], d.defs)) : valor(b.valor))
   let classe = ''
   if (b.treme === true) {
     classe = ` class="${d.anim('0%{transform:translateX(0)}25%{transform:translateX(1px)}50%{transform:translateX(0)}75%{transform:translateX(-1px)}100%{transform:translateX(0)}', 320, 'step-end', -mod(agora, 320), 'infinite')}"`
@@ -2144,71 +2141,34 @@ const LADO_PEQ = 28
 const PASSO_PEQ = 30
 export const LARGURA_BOTOES_PEQ = PASSO_PEQ * 3 + LADO_PEQ
 
-/** Letras por linha no balão (padrão; o balão solto usa o que cabe em 80% da cena). */
-const LETRAS_BALAO = 34
+/** Largura do texto no balão da cena, em px (o balão solto usa o que cabe em 80% da cena). */
+const LARGURA_BALAO = 184
+
+/** A medida dos textos longos dos balões: Silkscreen (LONGA_EM_SILKSCREEN) no tamanho dado; no CJK, a Fusion 12. */
+export const medidaLonga = (tamanho = 10) => medidaPx('longa', tamanho)
 
 /**
- * As linhas do texto de um balão: tudo numa linha só enquanto couber em `max`
- * letras; passou disso, quebra entre palavras (de preferência depois de um
- * ponto, onde o texto tem "\n") e o balão cresce na altura.
+ * As linhas do texto de um balão, pela largura das letras desenhadas: tudo numa
+ * linha só enquanto couber em `maxPx`; passou disso, junta frases inteiras
+ * (separadas por "\n") enquanto couberem, e só uma frase maior que a linha
+ * quebra entre palavras (latim, coreano) ou entre letras (chinês, japonês, sem
+ * começar linha com pontuação). O balão cresce na altura.
  */
-export function linhasDoBalao(texto: string, max = LETRAS_BALAO, pxLetra = 5.4): string[] {
-  if (ehCJK()) {
-    return linhasCJK(texto, max * pxLetra)
-  }
-  const corrido = texto.replace(/\s*\n\s*/g, ' ').trim()
-  if (corrido.length <= max) {
-    return [corrido]
-  }
-  // não coube: junta frases inteiras (separadas por "\n") enquanto couberem;
-  // só uma frase maior que a linha quebra entre palavras
-  const linhas: string[] = []
-  let atual = ''
-  const poe = (pedaco: string) => {
-    if (atual === '') {
-      atual = pedaco
-    } else if ((atual + ' ' + pedaco).length <= max) {
-      atual = `${atual} ${pedaco}`
-    } else {
-      linhas.push(atual)
-      atual = pedaco
-    }
-  }
-  for (const frase of texto.split('\n').map(f => f.trim()).filter(f => f !== '')) {
-    if (frase.length <= max) {
-      poe(frase)
-      continue
-    }
-    for (const palavra of frase.split(' ').filter(p => p !== '')) {
-      poe(palavra)
-    }
-  }
-  if (atual !== '') {
-    linhas.push(atual)
-  }
-  return linhas
-}
-
-/**
- * O mesmo em chinês, japonês e coreano, pela largura em px: frases inteiras
- * (separadas por "\n") enquanto couberem juntas; uma frase maior que a linha
- * quebra entre letras (sem começar linha com pontuação).
- */
-function linhasCJK(texto: string, maxPx: number): string[] {
+export function linhasDoBalao(texto: string, maxPx = LARGURA_BALAO, medida: (s: string) => number = medidaLonga()): string[] {
   const frases = texto.split('\n').map(f => f.trim()).filter(f => f !== '')
-  // em CJK as frases se juntam sem espaço; em coreano (que tem espaços) com espaço
+  // em chinês e japonês as frases se juntam sem espaço; no resto, com espaço
   const junta = (a: string, b: string) => (/[\u3000-\u30ff\u4e00-\u9fff\uff00-\uffef]$/.test(a) ? a + b : `${a} ${b}`)
   const corrido = frases.reduce((a, b) => (a === '' ? b : junta(a, b)), '')
-  if (larguraLonga(corrido) <= maxPx) {
-    return [corrido]
+  if (medida(corrido) <= maxPx) {
+    return corrido === '' ? [] : [corrido]
   }
   const linhas: string[] = []
   let atual = ''
   for (const frase of frases) {
-    for (const pedaco of larguraLonga(frase) <= maxPx ? [frase] : quebrarPorLargura(frase, maxPx)) {
+    for (const pedaco of medida(frase) <= maxPx ? [frase] : quebrarPorLargura(frase, maxPx, medida)) {
       if (atual === '') {
         atual = pedaco
-      } else if (larguraLonga(junta(atual, pedaco)) <= maxPx) {
+      } else if (medida(junta(atual, pedaco)) <= maxPx) {
         atual = junta(atual, pedaco)
       } else {
         linhas.push(atual)
@@ -2223,14 +2183,15 @@ function linhasCJK(texto: string, maxPx: number): string[] {
 }
 
 /** Tamanho do balão (sem a ponta): o texto quebra em linhas e ele cresce na altura. */
-function medidaBalao(nome: string, desc: string, max = LETRAS_BALAO): { w: number; h: number; linhas: string[] } {
-  const linhas = linhasDoBalao(desc, max)
-  const w = Math.max(larguraLonga(nome), ...linhas.map(l => larguraLonga(l))) + 14
+function medidaBalao(nome: string, desc: string, max = LARGURA_BALAO): { w: number; h: number; linhas: string[] } {
+  const medida = medidaLonga()
+  const linhas = linhasDoBalao(desc, max, medida)
+  const w = Math.max(medida(nome), ...linhas.map(medida)) + 16
   return { w, h: 12 * (1 + linhas.length) + 5, linhas }
 }
 
 /** Balão de fala em pixel art, com a ponta apontando para (cx, ponta). */
-function balao(cx: number, ponta: number, acima: boolean, nome: string, desc: string, W: number, max = LETRAS_BALAO): string {
+function balao(cx: number, ponta: number, acima: boolean, nome: string, desc: string, W: number, max = LARGURA_BALAO): string {
   const { w, h, linhas } = medidaBalao(nome, desc, max)
   const x = Math.max(2, Math.min(W - w - 2, Math.round(cx - w / 2)))
   const y = acima ? ponta - 4 - h : ponta + 4
@@ -2251,8 +2212,8 @@ function balao(cx: number, ponta: number, acima: boolean, nome: string, desc: st
       `<rect x="${pt - 1}" y="${y - 3}" width="2" height="1" fill="${borda}"/>`
   return (
     `<g class="bb">${corpo}${ponteira}` +
-    `<text class="t n l" x="${x + 7}" y="${y + 12}" style="fill:#ffe27a">${esc(nome)}</text>` +
-    linhas.map((l, i) => `<text class="t n l" x="${x + 7}" y="${y + 24 + 12 * i}">${esc(l)}</text>`).join('') +
+    textoEmPixels(nome, { x: x + 8, y: y + 12, familia: 'longa', tamanho: 10, classe: 't n', style: 'fill:#ffe27a' }) +
+    linhas.map((l, i) => textoEmPixels(l, { x: x + 8, y: y + 24 + 12 * i, familia: 'longa', tamanho: 10, classe: 't n' })).join('') +
     '</g>'
   )
 }
@@ -2470,19 +2431,19 @@ function hud(d: Doc, v: Vista, y0: number): { svg: string; botoesNaCena: boolean
 }
 
 /**
- * Um balão de fala sozinho, como SVG inteiro (pixel art, Pixelify nos textos):
+ * Um balão de fala sozinho, como SVG inteiro (pixel art, letras desenhadas):
  * para aparecer fora da cena, num Box do app que o hover revela.
  */
 /** O balão solto (hover no app), desenhado no tamanho da tela: letra de 14 px e "pixels" de 2 px. */
-const BT = { letra: 14, linha: 17, px: 2, pad: 10, ponta: 6, pxLetra: 7.6 }
+const BT = { letra: 14, linha: 17, px: 2, pad: 10, ponta: 6 }
 
 /** Tamanho do balão solto: uma linha só enquanto couber em 80% da cena; depois quebra entre frases. */
 export function medidaBalaoSolto(nome: string, desc: string, escala: number, larguraCena: number): { w: number; h: number; linhas: string[] } {
-  const max = Math.max(16, Math.floor((larguraCena * escala * 0.8 - 2 * BT.pad) / BT.pxLetra))
-  const linhas = linhasDoBalao(desc, max, BT.pxLetra)
-  // CJK: a Fusion em 12 px (o tamanho nativo dela; 14 px borraria)
-  const texto = ehCJK() ? Math.max(larguraLonga(nome), ...linhas.map(l => larguraLonga(l))) : Math.ceil(Math.max(nome.length, ...linhas.map(l => l.length)) * BT.pxLetra)
-  const w = texto + 2 * BT.pad
+  // CJK: a Fusion em 12 px (o tamanho nativo dela); no resto, a Silkscreen 12 (pedido 14 = k12)
+  const medida = medidaLonga(BT.letra)
+  const max = Math.max(120, Math.floor(larguraCena * escala * 0.8 - 2 * BT.pad))
+  const linhas = linhasDoBalao(desc, max, medida)
+  const w = Math.max(medida(nome), ...linhas.map(medida)) + 2 * BT.pad
   const corpo = 2 * BT.px + 6 + BT.linha * (1 + linhas.length) + 2
   return { w, h: corpo + BT.ponta, linhas }
 }
@@ -2513,14 +2474,14 @@ export function balaoSolto(nome: string, desc: string, escala: number, larguraCe
     `<rect x="${x - 2 * p}" y="${hc + p}" width="${4 * p}" height="${p}" fill="${fundo}"/>` +
     `<rect x="${x - 2 * p}" y="${hc + 2 * p}" width="${4 * p}" height="${p}" fill="${borda}"/>`
   const base = p + 4 + BT.linha - 3
-  const estilo = `font-size:${ehCJK() ? 12 : BT.letra}px`
-  r += `<text class="t n l" x="${BT.pad}" y="${base}" style="${estilo};fill:#ffe27a">${esc(nome)}</text>`
+  const letra = { familia: 'longa', tamanho: BT.letra, classe: 't n' } as const
+  r += textoEmPixels(nome, { ...letra, x: BT.pad, y: base, style: 'fill:#ffe27a' })
   linhas.forEach((l, i) => {
-    r += `<text class="t n l" x="${BT.pad}" y="${base + BT.linha * (i + 1)}" style="${estilo}">${esc(l)}</text>`
+    r += textoEmPixels(l, { ...letra, x: BT.pad, y: base + BT.linha * (i + 1) })
   })
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" shape-rendering="crispEdges">` +
-    `<style>${cssTexto(true)}${cssFonteLonga()}</style>${r}</svg>`
+    `<style>${cssTexto()}</style>${r}</svg>`
   return { svg, largura: w, altura: h }
 }
 
@@ -2534,11 +2495,11 @@ function avisoLuaNova(W: number, H: number, frase: string, noMeio: boolean): str
   const l2 = tx('lua_nova.linha2')
   const emoji = 15 // largura do 🌙 a 15 px
   const vao = 8 // espaço entre a lua e a frase
-  // Pixelify Sans a 15 e 12 px; em CJK as duas linhas na Fusion a 12 px (o tamanho nativo dela)
-  const cjk = ehCJK()
-  const w1 = cjk ? larguraLonga(frase) : Math.ceil(frase.length * 8.4)
+  // Silkscreen 16 e 12 (pedido 15 e 12; a frase cai para 12 se não couber); em CJK as duas linhas na Fusion a 12 px
+  const letra = emoji + vao + larguraPx(frase, 'longa', 15) + 28 <= W - 8 ? 15 : 12
+  const w1 = larguraPx(frase, 'longa', letra)
   const linha1 = emoji + vao + w1
-  const w = Math.min(W - 8, Math.max(linha1, cjk ? larguraLonga(l2) : Math.ceil(l2.length * 6.9)) + 28)
+  const w = Math.min(W - 8, Math.max(linha1, larguraPx(l2, 'longa', 12)) + 28)
   const h = 44
   const x = Math.round((W - w) / 2)
   // no meio: centrado na altura da cena inteira, do topo até a borda de baixo
@@ -2551,8 +2512,9 @@ function avisoLuaNova(W: number, H: number, frase: string, noMeio: boolean): str
     `<rect x="${x}" y="${y + 1}" width="${w}" height="${h - 2}" fill="${borda}"/>` +
     `<rect x="${x + 1}" y="${y + 1}" width="${w - 2}" height="${h - 2}" fill="${fundo}" opacity="0.94"/>` +
     `<text x="${x1}" y="${y + 19}" style="font-size:14px">🌙</text>` +
-    `<text class="t n l" x="${x1 + emoji + vao}" y="${y + 19}" style="font-size:${cjk ? 12 : 15}px;fill:#ffe27a">${esc(frase)}</text>` +
-    `<text class="t m l" x="${W / 2}" y="${y + 35}" style="font-size:12px">${esc(l2)}</text></g>`
+    textoEmPixels(frase, { x: x1 + emoji + vao, y: y + 19, familia: 'longa', tamanho: letra, classe: 't n', style: 'fill:#ffe27a' }) +
+    textoEmPixels(l2, { x: W / 2, y: y + 35, familia: 'longa', tamanho: 12, ancora: 'middle' }) +
+    '</g>'
   )
 }
 
@@ -2577,8 +2539,9 @@ function sobreChefao(c: Chefao | undefined, lutas: number): string {
  */
 function cartaoDeTitulo(W: number, texto: string, t: number): string {
   const cjk = ehCJK()
-  const letra = cjk ? 12 : 16
-  const larg = cjk ? larguraCurta(texto) : Math.ceil([...texto].length * 12)
+  // Silkscreen 16; se não couber na faixa, 12 (a grade de 8 px). CJK: Fusion 12
+  const letra = cjk || larguraPx(texto, 'curta', 16) + 28 > W - 40 ? 12 : 16
+  const larg = larguraPx(texto, 'curta', letra)
   const w = Math.min(W - 40, larg + 28)
   const h = 24
   const x = Math.round((W - w) / 2)
@@ -2600,7 +2563,8 @@ function cartaoDeTitulo(W: number, texto: string, t: number): string {
     `<g opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;${kt(P_.tituloEntra)};${kt(P_.tituloEntra + 300)};${kt(P_.tituloSai)};${kt(P_.tituloSai + 300)};1" dur="${seg(P_.entrada)}" begin="${seg(-t)}" fill="freeze"/>` +
     pontas +
     corpo +
-    `<text class="t m" x="${W / 2}" y="${y + h / 2 + (cjk ? 4 : 6)}" style="font-size:${letra}px;fill:#ffe27a">${esc(texto)}</text></g>`
+    textoEmPixels(texto, { x: W / 2, y: y + h / 2 + (letra === 16 ? 6 : 4), tamanho: letra, ancora: 'middle', style: 'fill:#ffe27a' }) +
+    '</g>'
   )
 }
 
@@ -2639,7 +2603,12 @@ export const tamanhoNoApp = (svg: string): number => encodeURIComponent(svg).len
  * recusa um SVG acima de ~124 mil codificado; separados, cada um cabe com folga.
  * Os dois tiram o tempo do mesmo relógio (atrasos negativos): ficam em sincronia.
  */
-export function montar(v: Vista): { svg: string; fundo: string; frente: string; largura: number; altura: number; alvos: Alvo[] } {
+export function montar(v: Vista): { svg: string; fundo: string; frente: string; largura: number; altura: number; alvos: Alvo[]; textos: string[] } {
+  const { valor, textos } = coletarTextos(() => montarCena(v))
+  return { ...valor, textos }
+}
+
+function montarCena(v: Vista): { svg: string; fundo: string; frente: string; largura: number; altura: number; alvos: Alvo[] } {
   const ps = fasePassagem(v)
   if (ps !== undefined) {
     // passagem: o bioma de cada metade e o chão parado (a Lua anda sozinha)
@@ -2713,7 +2682,7 @@ export function montar(v: Vista): { svg: string; fundo: string; frente: string; 
   const assinatura = v.semAssinatura !== true ? `<use href="${d.img('assinatura')}" x="4" y="4" opacity="0.72"/>` : ''
   const abre = `<svg x="0" y="0" width="${v.W}" height="${H}" overflow="hidden">`
   const Ht = H + ALTURA_HUD
-  const estiloFrente = `${ab?.fase === 1 ? MARCA.css : ''}${cssTexto()}${v.semFonteLonga !== true && (v.textoLongo === true || l.desmaiada) ? cssFonteLonga() : ''}${CSS_BOTOES}`
+  const estiloFrente = `${ab?.fase === 1 ? MARCA.css : ''}${cssTexto()}${CSS_BOTOES}`
   // a mesma trilha de tremor embrulha a frente (e, no SVG único, a cena toda);
   // o cenário separado ganha a dele (classes do cenário)
   const [antes, depois] = treme === undefined ? ['', ''] : (d.pista(treme, v.agora, '\u0000').split('\u0000') as [string, string])

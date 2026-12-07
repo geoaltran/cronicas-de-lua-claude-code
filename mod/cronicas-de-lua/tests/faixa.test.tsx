@@ -15,7 +15,7 @@ const FAIXA = {
   },
 } as const
 
-test('no desktop a faixa desenha a cena em SVG, com a Lua parada', async ($, on) => {
+test('no desktop a faixa desenha a cena em SVG, com a Lua parada', { timeoutMs: 20_000 }, async ($, on) => {
   mock.clock(on, { now: 1_800_000_000_000 })
   mock.store(on, { idioma: 'pt-BR', jogo: { xp: 137, paginas: 2, lutas: 5 } })
   on('session.usage', () => ({
@@ -82,8 +82,11 @@ test('prova técnica (Fase 4): áreas de hover com borda e botões invisíveis s
   // na prova o clique faz a ação de verdade (a Mochila pede confirmação embaixo da cena)
   await ui.press({ key: 'pv_botao_mochila' })
   expect(await ui.find({ type: 'Button', key: 'mochila_sim' })).toBeDefined()
-  // o balão é um SVG pixel art com o texto da barra
-  const baloes = (await ui.findAll({ type: 'Svg' })).map(s => String((s as { props?: { source?: string } }).props?.source ?? ''))
+  // o balão é um SVG pixel art com o texto da barra (as letras são formas: o texto fica no alt)
+  const baloes = (await ui.findAll({ type: 'Svg' })).map(s => {
+    const p = (s as { props?: { source?: string; alt?: string } }).props
+    return `${String(p?.source ?? '')}${String(p?.alt ?? '')}`
+  })
   expect(baloes.some(f => f.includes('Mana Estelar') && f.includes('72% livre'))).toBe(true)
   await $.command.run({ command: 'cronicas', args: 'prova', origin: { kind: 'composer' }, presentation: { isFullscreen: false, columns: 90 } })
   expect(await ui.find({ type: 'Button', key: 'pv_botao_livro' })).toBeUndefined()

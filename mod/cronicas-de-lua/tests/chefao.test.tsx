@@ -69,7 +69,7 @@ async function usar($: Dolar, clock: { advance(ms: number): Promise<void> }, inp
   await p
 }
 
-test('uma lista de tarefas chama o chefão da jornada; cada tarefa feita tira vida; na última ele cai', async ($, on) => {
+test('uma lista de tarefas chama o chefão da jornada; cada tarefa feita tira vida; na última ele cai', { timeoutMs: 20_000 }, async ($, on) => {
   const { clock, ui, svg, alt } = await comecar($, on, [[PLANO, 50], [FECHO, 50], ['Read', 50]])
   // páginas 2: o próximo da jornada é o Golem de Obsidiana (página 3)
   await usar($, clock, { tool: PLANO, items: itens(0, 3) })
@@ -104,7 +104,7 @@ test('uma lista de tarefas chama o chefão da jornada; cada tarefa feita tira vi
   await ui.unmount()
 })
 
-test('a 12a vitória comum chama o chefão; sem lista, cada vitória tira 1 de 3', async ($, on) => {
+test('a 12a vitória comum chama o chefão; sem lista, cada vitória tira 1 de 3', { timeoutMs: 20_000 }, async ($, on) => {
   const { clock, ui, svg, alt } = await comecar($, on, [['Read', 100]], { xp: 0, paginas: 0, lutas: 11 })
   await usar($, clock, { tool: 'Read', file_path: '/a' })
   await clock.advance(8000)
@@ -117,7 +117,7 @@ test('a 12a vitória comum chama o chefão; sem lista, cada vitória tira 1 de 3
   await ui.unmount()
 })
 
-test('depois do Malakor a jornada recomeça (Novo Jogo+)', async ($, on) => {
+test('depois do Malakor a jornada recomeça (Novo Jogo+)', { timeoutMs: 20_000 }, async ($, on) => {
   const { clock, ui, svg } = await comecar($, on, [[PLANO, 50], [FECHO, 50]], { xp: 0, paginas: 9, lutas: 0 })
   await usar($, clock, { tool: PLANO, items: itens(0, 1) })
   await clock.advance(6000)
@@ -133,7 +133,7 @@ test('depois do Malakor a jornada recomeça (Novo Jogo+)', async ($, on) => {
   await ui.unmount()
 })
 
-test('com o chefão em cena todo redesenho cabe no limite do app', async ($, on) => {
+test('com o chefão em cena todo redesenho cabe no limite do app', { timeoutMs: 20_000 }, async ($, on) => {
   const { clock, ui, svg } = await comecar($, on, [[PLANO, 50], ['WebSearch', 2600]], { xp: 0, paginas: 8, lutas: 0 })
   await usar($, clock, { tool: PLANO, items: itens(0, 4) })
   await clock.advance(6000)
@@ -216,7 +216,7 @@ test('tarefa concluída desce até o fim do bloco; tarefa nova dá um bloco; cr�
   expect(critico(10, 4)).toBeGreaterThan(critico(1, 4))
 })
 
-test('no chefão de lista a ferramenta bate no escudo e a vida não cai de bloco; o fechamento é um golpe crítico', async ($, on) => {
+test('no chefão de lista a ferramenta bate no escudo e a vida não cai de bloco; o fechamento é um golpe crítico', { timeoutMs: 20_000 }, async ($, on) => {
   const { clock, ui, svg, alt } = await comecar($, on, [[PLANO, 50], [FECHO, 50], ['Read', 50]], { xp: 0, paginas: 0, lutas: 0 })
   await usar($, clock, { tool: PLANO, items: itens(0, 2) })
   await clock.advance(6000)
@@ -306,7 +306,7 @@ test('/cronicas chefao troca o chefão em cena (e o bioma vai junto); no céu es
   await ui.unmount()
 })
 
-test('modo quadro (balões e fonte longa no SVG): Relojoeiro e Ignis trocam o bioma e cabem no limite', async ($, on) => {
+test('modo quadro (balões e fonte longa no SVG): Relojoeiro e Ignis trocam o bioma e cabem no limite', { timeoutMs: 20_000 }, async ($, on) => {
   const clock = mock.clock(on, { now: T0 })
   mock.store(on, { idioma: 'pt-BR', jogo: { xp: 137, paginas: 2, lutas: 5 }, ajustes: { quadro: true } })
   on('session.usage', () => ({

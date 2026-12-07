@@ -2227,9 +2227,9 @@ export const register: Register = on => {
     const luta = lutaDaVez(ls.lista, agora)
     // a faixa tem sempre a mesma altura (pedido do usuário): todo monstro cabe nela
     const modo = 'compacto'
-    // a Pixelify (textos longos) só entra quando os balões podem aparecer (modo quadro)
+    // os balões dentro da cena só no modo quadro e nos testes
     // (fora do desktop não há hover: nada de balões nem quadro interativo)
-    const textoLongo = !remota && (a.quadro || a.teste)
+    const baloesNaCena = !remota && (a.quadro || a.teste)
     const estadoBotoes: EstadoBotoes = {
       vigilia: bt.vigilia.ligada,
       envios: bt.vigilia.envios,
@@ -2240,7 +2240,7 @@ export const register: Register = on => {
       livro: bt.livro,
       ...(nova === null ? {} : { novaVersao: nova }),
     }
-    const vista = { agora, W, escala: a.escala, celula: PX_CELULA / a.escala, modo, caminho: c, hud: estado, textoLongo, botoes: true, estadoBotoes, semBaloes: !textoLongo, ...(vis === null ? {} : { bioma: vis }), ...(luta === undefined ? {} : { luta }), ...(ch === null ? {} : { chefao: ch }), ...(ab !== null && luta === undefined && ch === null ? { abertura: ab } : {}), ...(ps !== null && ab === null && luta === undefined && ch === null ? { passagem: ps } : {}) } as const
+    const vista = { agora, W, escala: a.escala, celula: PX_CELULA / a.escala, modo, caminho: c, hud: estado, botoes: true, estadoBotoes, semBaloes: !baloesNaCena, ...(vis === null ? {} : { bioma: vis }), ...(luta === undefined ? {} : { luta }), ...(ch === null ? {} : { chefao: ch }), ...(ab !== null && luta === undefined && ch === null ? { abertura: ab } : {}), ...(ps !== null && ab === null && luta === undefined && ch === null ? { passagem: ps } : {}) } as const
     // desktop (sem quadro, teste ou prova): cenário e frente em dois Svg sobrepostos
     const dividida = !remota && !a.quadro && !a.teste && a.prova !== true
     const tamanho = (m: ReturnType<typeof montar>): number => (dividida ? Math.max(tamanhoNoApp(m.fundo), tamanhoNoApp(m.frente)) : m.svg.length)
@@ -2252,9 +2252,8 @@ export const register: Register = on => {
       // não coube: sem partículas e sem a tira de andar na luta; se ainda não
       // couber, sem a assinatura; por fim, a cena sem a luta (o app recusa
       // um Svg grande demais e a faixa ficaria parada no desenho anterior)
-      // (os biomas da noite são pesados: no modo quadro ou com a Lua dormindo, os
-      // balões e a fonte dos textos longos saem antes da luta)
-      const leve = { economia: true, semAssinatura: true, textoLongo: false, semBaloes: true, semFonteLonga: true } as const
+      // (os biomas da noite são pesados: no modo quadro os balões saem antes da luta)
+      const leve = { economia: true, semAssinatura: true, semBaloes: true } as const
       const tentativas = [{ economia: true }, { economia: true, semAssinatura: true }, leve] as const
       for (const t of tentativas) {
         montada = montar({ ...vista, ...t })
@@ -2284,7 +2283,7 @@ export const register: Register = on => {
               ? tx('cena_alt.anda')
               : tx('cena_alt.descansa'),
       nivel: nv.nivel,
-    })
+    }) + (montada.textos.length > 0 ? ` (${montada.textos.join(' · ')})` : '')
     const cena = remota ? (
       // sem altura fixa: o editor estica ou encolhe a imagem inteira até a largura
       // da faixa (não corta os botões); com a largura calibrada, fica perto de 1:1

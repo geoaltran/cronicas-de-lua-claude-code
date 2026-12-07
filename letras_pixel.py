@@ -34,8 +34,9 @@ PIXELIFY = A / "fontes" / "PixelifySans[wght].ttf"
 FUSION = {"zh-CN": "zh_hans", "ja": "ja", "ko": "ko"}
 # tamanhos em uso (cena.ts e livro.ts): Silkscreen 8/12/16/24; Pixelify 10 (cena, Livro),
 # 12 (2ª linha da lua nova), 14 (balões), 15 (frase da lua nova); Fusion sempre 12
-ESTILOS_LATINOS = {"k8": (SILK, 8), "k12": (SILK, 12), "k16": (SILK, 16), "k24": (SILK, 24),
-                   "p10": (PIXELIFY, 10), "p12": (PIXELIFY, 12), "p14": (PIXELIFY, 14), "p15": (PIXELIFY, 15)}
+# Desde 07/12/2026 os textos longos também usam a Silkscreen (a Pixelify, sem grade exata,
+# entortava letras e números ao virar pixel): os estilos p* saíram do mapa.
+ESTILOS_LATINOS = {"k8": (SILK, 8), "k12": (SILK, 12), "k16": (SILK, 16), "k24": (SILK, 24)}
 
 # o que o código monta além dos textos dos idiomas ("V 1.1.7", "x/10", números de dano, "+XP")
 EXTRAS = "".join(chr(c) for c in range(0x20, 0x7F)) + "·–—…°×"
@@ -205,7 +206,7 @@ def prova():
         larg = lambda v: sum(2 if ord(c) >= 0x2E80 else 1 for c in v)
         curta = max(curtos, key=larg).upper() if not cjk else max(curtos, key=larg)
         longa = max((re.sub(r"\{[a-z_]+\}", "0", v) for v in longos), key=len).split("\n")[0][:70]
-        pares = ([("k12", curta), ("k8", "V 1.1.7 · 3/10"), ("p14", longa)] if not cjk
+        pares = ([("k12", curta), ("k8", "V 1.1.7 · 3/10"), ("k12", longa)] if not cjk
                  else [(f"f12_{i}", curta), (f"f12_{i}", "V 1.1.7 · 3/10"), (f"f12_{i}", longa)])
         for estilo, s in pares:
             arq, tam = (ESTILOS_LATINOS[estilo] if not estilo.startswith("f12") else (_fusion(i), 12))

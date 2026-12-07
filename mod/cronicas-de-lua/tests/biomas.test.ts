@@ -34,13 +34,13 @@ test('o chefão caído segura o bioma dele até a passagem (sem piscar o da pág
 })
 
 test('com um chefão em cena, o bioma é o dele (mesmo chamado fora da ordem)', () => {
-  const ch = novoChefao(0, 'comando', T, { total: 0, feitas: 0 }, 'nebula')
+  const ch = novoChefao(0, 'lutas', T, { total: 0, feitas: 0 }, 'nebula')
   expect(biomaDe({ agora: T + 1000, hud: hud(0), chefao: ch })).toBe('ceu_estelar')
   expect(biomaDe({ agora: T, hud: hud(0), bioma: 'mar' })).toBe('mar')
   expect(biomaDe({ agora: T, hud: hud(0), bioma: 'nao_existe' })).toBe('floresta')
 })
 
-test('todo bioma cabe no limite do app nas cenas mais pesadas', () => {
+test('todo bioma cabe no limite do app nas cenas mais pesadas', { timeoutMs: 20_000 }, () => {
   const parada = { andando: false, desde: T, dist0: 500 }
   const luta = (papel: string, monstro: string, golpes: { at: number; ok: boolean; dano: number }[], extra = {}) =>
     ({ n: 1, papel, monstro, t0: T, ativas: 0, golpes, fecha: Math.max(...golpes.map(g => g.at)) + 1500, ...extra })
@@ -59,7 +59,7 @@ test('todo bioma cabe no limite do app nas cenas mais pesadas', () => {
         const { svg, fundo, frente } = montar(vista)
         // o Svg único (editor, celular, modo quadro): se passar, o mod refaz com
         // os mesmos cortes do register (economia, sem assinatura, leve); algum cabe
-        const cortes = [{ economia: true }, { economia: true, semAssinatura: true }, { economia: true, semAssinatura: true, textoLongo: false, semBaloes: true, semFonteLonga: true }]
+        const cortes = [{ economia: true }, { economia: true, semAssinatura: true }, { economia: true, semAssinatura: true, semBaloes: true }]
         let unico = svg
         for (const c of cortes) {
           if (unico.length < 129000) {

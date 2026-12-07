@@ -7,10 +7,10 @@
 // Grimório (as ferramentas do Claude como feitiços, com quantas vezes saíram).
 // Mapa da jornada (25/11/2026): os 9 biomas num caminho, os visitados em cor.
 import { META } from './arte'
-import { Doc, PARADA, art, esc, r } from './base'
+import { Doc, PARADA, art, r } from './base'
 import type { AbaDoLivro, Jogo, TipoTrofeu } from '../types'
 import { type Alvo, biomaDaPagina, nivelDe, selo } from './cena'
-import { cssFonteLivro, cssTexto, ehCJK, larguraCurta, quebrarPorLargura } from './fontes'
+import { cssTexto, ehCJK, larguraPx, quebrarPorLargura, textoEmPixels } from './fontes'
 import { JORNADA, NOME_CHEFAO, chefaoEm, paginasNoCiclo, proximoChefao } from './chefao'
 import { monstroInfo } from './luta'
 import { t as tx, tp } from './t'
@@ -24,7 +24,7 @@ export const ABAS: readonly { id: AbaDoLivro; nome: string }[] = [
   { id: 'comandos', get nome() { return tx('livro.abas.comandos') } },
 ]
 
-export type PaginaDoLivro = { svg: string; largura: number; altura: number; alvos: Alvo[]; alt: string }
+export type PaginaDoLivro = { svg: string; largura: number; altura: number; alvos: Alvo[]; alt: string; escritos: Escrito[]; larguraArte: number }
 
 /** Largura mínima de uma página, em px da arte (a estante tem 180, mais as margens). */
 export const LARGURA_MIN = 192
@@ -32,18 +32,33 @@ export const LARGURA_MIN = 192
 const OURO = '#ffe27a'
 const FUNDO = '#1d1433'
 const LINHA = '#3a2f63'
-/** Pixelify 10 px: largura média de uma letra, com folga (para quebrar as linhas). */
-const PX_LETRA = 5.4
-/** Silkscreen 12 px: largura de uma letra. */
-const PX_LETRA_TITULO = 9
-
 const ret = (x: number, y: number, w: number, h: number, cor: string) => (w > 0 && h > 0 ? `<rect x="${r(x)}" y="${r(y)}" width="${r(w)}" height="${r(h)}" fill="${cor}"/>` : '')
 
-/** Texto longo (Pixelify, com minúsculas). */
-const texto = (x: number, y: number, s: string, extra = '', cor?: string) => `<text class="t l${extra}" x="${r(x)}" y="${r(y)}"${cor === undefined ? '' : ` style="fill:${cor}"`}>${esc(s)}</text>`
-/** Título (Silkscreen, caixa alta). Em CJK a Fusion fica sempre em 12 px, o tamanho nativo (16 borraria). */
-const titulo = (x: number, y: number, s: string, tam = 12, extra = '') => `<text class="t${extra}" x="${r(x)}" y="${r(y)}" style="font-size:${ehCJK() ? 12 : tam}px;fill:${OURO}">${esc(s.toUpperCase())}</text>`
-/** Distância entre as linhas de texto: a Fusion (CJK) a 12 px precisa de 14; a Pixelify a 10 px, 12. */
+/**
+ * O que a página em montagem escreveu: as formas das letras (forma 'use', uma
+ * vez por página nas defs) e cada linha com onde começa e termina, para os
+ * testes conferirem o texto e que nada passa da largura útil.
+ */
+export type Escrito = { s: string; x0: number; x1: number; y: number }
+let pagina: { defs: string[]; escritos: Escrito[] } = { defs: [], escritos: [] }
+
+/** Escreve em pixel (letras como formas; o app 18.x não aceita fonte embutida). */
+function escrever(x: number, y: number, s: string, familia: 'curta' | 'longa', tamanho: number, extra: string, style: string): string {
+  const ancora = extra.includes(' m') ? 'middle' : extra.includes(' e') ? 'end' : 'start'
+  const w = larguraPx(s, familia, tamanho)
+  const x0 = Math.round(x - (ancora === 'middle' ? w / 2 : ancora === 'end' ? w : 0))
+  pagina.escritos.push({ s, x0, x1: x0 + w, y })
+  return textoEmPixels(s, { x, y, familia, tamanho, ancora, classe: extra.includes(' n') ? 't n' : 't', style, forma: 'use', defs: pagina.defs })
+}
+
+/** Texto longo (Silkscreen 8 px; Fusion 12 no CJK). */
+const texto = (x: number, y: number, s: string, extra = '', cor?: string) => escrever(x, y, s, 'longa', 10, extra, cor === undefined ? '' : `fill:${cor}`)
+/** Título (Silkscreen, caixa alta). Em CJK a Fusion fica sempre em 12 px, o tamanho nativo. */
+const titulo = (x: number, y: number, s: string, tam = 12, extra = '', cor = OURO) => escrever(x, y, s.toUpperCase(), 'curta', ehCJK() ? 12 : tam, extra, `fill:${cor}`)
+/** Largura de um título (caixa alta) e de um texto longo, pelas letras desenhadas. */
+const largTitulo = (s: string, tam = 12) => larguraPx(s.toUpperCase(), 'curta', ehCJK() ? 12 : tam)
+const largTexto = (s: string) => larguraPx(s, 'longa', 10)
+/** Distância entre as linhas de texto: a Fusion (CJK) a 12 px precisa de 14; a Silkscreen 8 (texto longo), 12. */
 const LH = () => (ehCJK() ? 14 : 12)
 
 /**
@@ -51,41 +66,24 @@ const LH = () => (ehCJK() ? 14 : 12)
  * em CJK (sem espaço entre as palavras), cortado com "…".
  */
 function nomeQueCabe(nome: string, max: number): string {
-  const cabe = (s: string) => larguraCurta(s, PX_LETRA_TITULO) <= max
+  const cabe = (s: string) => largTitulo(s) <= max
   if (cabe(nome)) {
     return nome
   }
-  if (!ehCJK()) {
-    return nome.split(' ')[0] ?? nome
+  const primeira = nome.split(' ')[0] ?? nome
+  if (!ehCJK() && cabe(primeira)) {
+    return primeira
   }
-  const letras = [...nome]
+  const letras = [...(ehCJK() ? nome : primeira)]
   while (letras.length > 1 && !cabe(letras.join('') + '…')) {
     letras.pop()
   }
   return letras.join('') + '…'
 }
 
-/** Quebra um texto em linhas que cabem em `max` px (pelas palavras). */
-export function quebrar(s: string, max: number, pxLetra = PX_LETRA): string[] {
-  if (ehCJK()) {
-    return quebrarPorLargura(s, max)
-  }
-  const cabe = Math.max(6, Math.floor(max / pxLetra))
-  const linhas: string[] = []
-  let atual = ''
-  for (const p of s.split(/\s+/)) {
-    const tenta = atual === '' ? p : `${atual} ${p}`
-    if (tenta.length <= cabe || atual === '') {
-      atual = tenta
-    } else {
-      linhas.push(atual)
-      atual = p
-    }
-  }
-  if (atual !== '') {
-    linhas.push(atual)
-  }
-  return linhas
+/** Quebra um texto em linhas que cabem em `max` px (pelas palavras; CJK letra a letra), pela medida das letras desenhadas. */
+export function quebrar(s: string, max: number, medida: (s: string) => number = largTexto): string[] {
+  return quebrarPorLargura(s, max, medida)
 }
 
 /** A moldura da página: fundo escuro, contorno dourado com cantos em pixel. */
@@ -494,8 +492,8 @@ function grimorio(d: Doc, j: Jogo, W: number): { corpo: string; H: number; alt: 
     }
     const n = usos[f.papel] ?? 0
     const conta = `${n}×`
-    s += `<text class="t e" x="${W - 14}" y="${y + 11}" style="fill:${OURO}">${esc(conta)}</text>`
-    const nomeMax = W - 64 - 14 - larguraCurta(conta, PX_LETRA_TITULO) - 6
+    s += titulo(W - 14, y + 11, conta, 12, ' e')
+    const nomeMax = W - 64 - 14 - largTitulo(conta) - 6
     s += titulo(64, y + 11, nomeQueCabe(f.nome, nomeMax))
     let ly = y + 24
     for (const l of quebrar(f.desc, W - 64 - 14)) {
@@ -527,7 +525,7 @@ function comandos(W: number, novaVersao?: string): { corpo: string; H: number; a
   let s = cab.svg
   let y = cab.y
   if (novaVersao !== undefined) {
-    const nTitulo = quebrar(tx('livro.comandos.nova', { versao: novaVersao }), W - 48, PX_LETRA_TITULO)
+    const nTitulo = quebrar(tx('livro.comandos.nova', { versao: novaVersao }), W - 48, ehCJK() ? largTexto : largTitulo)
     const linhas = [...nTitulo, ...quebrar(tx('livro.comandos.nova_como'), W - 48)]
     const h = 14 + linhas.length * 13
     s += ret(14, y - 2, W - 28, h, '#f7cf4a') + ret(16, y, W - 32, h - 4, '#3a2a12')
@@ -549,7 +547,9 @@ function comandos(W: number, novaVersao?: string): { corpo: string; H: number; a
     s += ret(x, ly - 5, 3, 3, OURO) + texto(x + 8, ly, c, '', '#e9d9ff')
   })
   y += 8 + metade * 15
-  return { corpo: s, H: y + 10, alt: tx('livro.comandos.alt', { lista: COMANDOS_LIVRO.join(', ') }) }
+  // a faixa da versão nova também no texto alternativo (a página é desenhada em formas)
+  const aviso = novaVersao === undefined ? '' : `${tx('livro.comandos.nova', { versao: novaVersao })}. ${tx('livro.comandos.nova_como')}. `
+  return { corpo: s, H: y + 10, alt: aviso + tx('livro.comandos.alt', { lista: COMANDOS_LIVRO.join(', ') }) }
 }
 
 // ---------------------------------------------------------------- tudo junto
@@ -561,6 +561,7 @@ function comandos(W: number, novaVersao?: string): { corpo: string; H: number; a
 export function paginaDoLivro(aba: AbaDoLivro, j: Jogo, W0: number, escala: number, novaVersao?: string, versao?: string): PaginaDoLivro {
   const W = Math.max(LARGURA_MIN, Math.floor(W0))
   const d = new Doc()
+  pagina = { defs: [], escritos: [] }
   let p: { corpo: string; H: number; alt: string; alvos?: Alvo[] }
   if (aba === 'mapa') {
     p = mapa(j, W)
@@ -581,15 +582,15 @@ export function paginaDoLivro(aba: AbaDoLivro, j: Jogo, W0: number, escala: numb
   const assinatura = `<use href="${d.img('assinatura')}" x="${W - 14 - aw}" y="${H - 19}" opacity="0.85"/>`
   // a versão instalada no pé de toda página, à esquerda, no dourado dos títulos (pedido do usuário, 30/11/2026)
   const rodapeVersao =
-    versao === undefined ? '' : `<text class="t" x="14" y="${H - 12}" style="font-family:'Silkscreen',monospace;font-size:8px;fill:${OURO};opacity:0.85">V ${esc(versao)}</text>`
+    versao === undefined ? '' : `<g opacity="0.85">${titulo(14, H - 12, `V ${versao}`, 8)}</g>`
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" width="${W * escala}" height="${H * escala}" viewBox="0 0 ${W} ${H}" shape-rendering="crispEdges">` +
-    `<style>svg,image,use{image-rendering:crisp-edges;image-rendering:pixelated}${cssTexto()}${cssFonteLivro()}${d.css.join('')}</style>` +
-    `<defs>${d.defs.join('')}</defs>` +
+    `<style>svg,image,use{image-rendering:crisp-edges;image-rendering:pixelated}${cssTexto()}${d.css.join('')}</style>` +
+    `<defs>${d.defs.join('')}${pagina.defs.join('')}</defs>` +
     moldura(W, H) +
     p.corpo +
     assinatura +
     rodapeVersao +
     `</svg>`
-  return { svg, largura: W * escala, altura: H * escala, alvos: p.alvos ?? [], alt: tx('livro.alt', { alt: p.alt }) }
+  return { svg, largura: W * escala, altura: H * escala, alvos: p.alvos ?? [], alt: tx('livro.alt', { alt: p.alt }), escritos: pagina.escritos, larguraArte: W }
 }

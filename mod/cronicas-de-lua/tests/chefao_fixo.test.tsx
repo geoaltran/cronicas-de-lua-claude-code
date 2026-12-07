@@ -2,7 +2,7 @@
 import { expect, mock, test } from 'claude-code/testing'
 import { ANDAR, PARADA } from '../hooks/base'
 import { posesDaLua } from '../hooks/luta'
-import type { Luta } from '../hooks/luta'
+import type { Luta } from '../types'
 import { fonteDaCena } from './cena'
 
 const T0 = 1_800_000_000_000

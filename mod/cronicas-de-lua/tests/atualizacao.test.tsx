@@ -124,7 +124,8 @@ test('com versão nova, o Livro abre em Comandos, com a faixa dourada e o link d
   const livro = await $.ui.mount(PANE)
   const tudo = JSON.stringify(await livro.drawn())
   expect(tudo).toContain('README.pt-BR.md#comandos')
-  expect(tudo).toContain('VERSÃO NOVA 1.2.0')
+  // a faixa dourada é desenhada em letras de pixel; o aviso vai também no texto alternativo
+  expect(tudo).toContain('Versão nova 1.2.0')
   await livro.unmount()
   await faixa.unmount()
   // sem versão nova (desligado), a página não tem a faixa

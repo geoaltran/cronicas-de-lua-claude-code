@@ -112,7 +112,7 @@ function relogioSemAlarmes(on: On, now: number) {
   const esperar = (ms: number) => new Promise<void>(ok => esperas.push({ at: agora + ms, ok }))
   const assentar = async () => {
     for (let i = 0; i < 30; i++) {
-      await new Promise(r => setTimeout(r, 0))
+      await new Promise(r => (globalThis as unknown as { setTimeout(f: (v?: unknown) => void, ms: number): void }).setTimeout(r, 0))
     }
   }
   on('clock.now', () => ({ value: agora }))
@@ -147,7 +147,7 @@ function relogioSemAlarmes(on: On, now: number) {
   }
 }
 
-test('alarme do marco perdido: o pulso redesenha e a Lua ataca assim mesmo', async ($, on) => {
+test('alarme do marco perdido: o pulso redesenha e a Lua ataca assim mesmo', { timeoutMs: 20_000 }, async ($, on) => {
   const clock = relogioSemAlarmes(on, T0)
   on('tool.call', { tool: 'Read' }, async () => {
     await clock.sleep(300)

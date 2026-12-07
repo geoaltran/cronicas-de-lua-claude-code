@@ -1,63 +1,23 @@
-// As fontes embutidas nos desenhos (SVG) e a largura dos textos.
+// As letras dos desenhos (SVG) e a largura dos textos.
 //
-// Idiomas latinos: Silkscreen 12 px nas barras e títulos (caixa alta) e
-// Pixelify Sans 10 px nos textos longos. Chinês, japonês e coreano (opção A,
-// escolhida pelo usuário em 23/11/2026): a Fusion Pixel 12 px entra no lugar
-// das duas, em três recortes por idioma (cena, balões, Livro; construir_mod.py),
-// porque a cena mais pesada tem pouca folga. O CSS lista as famílias em
-// sequência: a letra que falta num recorte cai no seguinte que estiver embutido.
-import { FONTE, FONTE_LONGA, FONTES_CJK, LETRAS_PX } from './arte'
+// Desde o app desktop 18.x (02/12/2026) um Svg em modo imagem não pode embutir
+// fonte: as letras são desenhadas como formas (mapa LETRAS_PX do arte.ts, de
+// letras_pixel.py; textoEmPixels abaixo). Idiomas latinos: Silkscreen em tudo
+// (barras, títulos, balões, Livro; a Pixelify saiu em 07/12/2026). Chinês,
+// japonês e coreano: a Fusion Pixel 12 px (opção A, 23/11/2026).
+import { LETRAS_PX } from './arte'
 import { idioma } from './t'
 
-/** Os recortes da Fusion Pixel do idioma atual, ou undefined fora do chinês, japonês e coreano. */
-export const fusion = () => FONTES_CJK[idioma()]
-
-/** Se o idioma atual escreve com letras CJK (largura e quebra de linha diferentes). */
-export const ehCJK = () => fusion() !== undefined
+/** Se o idioma atual escreve com letras CJK (Fusion; largura e quebra de linha diferentes). */
+export const ehCJK = () => LETRAS_PX[`f12_${idioma()}`] !== undefined
 
 /**
- * Desde o app desktop 18.x (02/12/2026), um Svg em modo imagem (sem isInteractive)
- * que embute fonte é recusado: o app mostra o `alt` no lugar do desenho (a faixa
- * inteira some). Enquanto as letras não viram desenho, nenhuma fonte é embutida e
- * o texto cai na fonte do sistema (as listas de famílias abaixo).
+ * O estilo das letras desenhadas: .t = miolo claro com contorno escuro (o stroke
+ * pinta o contorno do texto inteiro e depois o miolo, com paint-order); .n = miolo
+ * lilás dos textos longos.
  */
-const EMBUTIR_FONTES = false
-
-const face = (familia: string, url: string, extra = '') =>
-  EMBUTIR_FONTES ? `@font-face{font-family:'${familia}';src:url(${url}) format('woff2')${extra}}` : ''
-
-/** A lista de famílias dos textos curtos (barras, títulos, nome do chefão). */
-export const familiaCurta = () => (ehCJK() ? "'Fusion','Fusion Longa',ui-monospace,monospace" : "'Silkscreen',ui-monospace,monospace")
-
-/**
- * Classes de texto da cena (.t curto com contorno, .l longo) com a fonte curta
- * embutida. `semCurta`: sem a Silkscreen (os balões só escrevem na Pixelify; a
- * árvore da faixa inteira tem teto no app e são 9 balões). No CJK a Fusion fica.
- */
-export function cssTexto(semCurta = false): string {
-  const f = fusion()
-  return (
-    // Silkscreen: grade de 8 px; 12 px = 1,5 px de tela por pixel da fonte. Fusion: 12 px = 1 para 1.
-    (f === undefined ? (semCurta ? '' : face('Silkscreen', FONTE)) : face('Fusion', f.cena)) +
-    `.t{font-family:${familiaCurta()};font-size:12px;fill:#fff6d8;stroke:#1d1433;stroke-width:2px;paint-order:stroke;text-rendering:optimizeSpeed}` +
-    '.m{text-anchor:middle}.e{text-anchor:end}.n{fill:#e9d9ff}.b{font-size:12px}.b8{font-size:8px}' +
-    // textos longos (balões, aviso de lua nova): Pixelify Sans, com minúsculas; ou a Fusion, sempre em 12 px
-    (f === undefined
-      ? ".l{font-family:'Pixelify Sans','Silkscreen',system-ui,sans-serif;font-weight:500;font-size:10px}"
-      : ".l{font-family:'Fusion Longa','Fusion',sans-serif;font-weight:400;font-size:12px}")
-  )
-}
-
-/** A fonte dos textos longos dos balões e da lua nova (só entra quando eles podem aparecer). */
-export function cssFonteLonga(): string {
-  const f = fusion()
-  return f === undefined ? face('Pixelify Sans', FONTE_LONGA, ';font-weight:500') : face('Fusion Longa', f.baloes)
-}
-
-/** A fonte dos textos do Livro (títulos e textos longos). */
-export function cssFonteLivro(): string {
-  const f = fusion()
-  return f === undefined ? cssFonteLonga() : face('Fusion Longa', f.livro)
+export function cssTexto(): string {
+  return '.t{fill:#fff6d8;stroke:#1d1433;stroke-width:2px;paint-order:stroke}.n{fill:#e9d9ff}'
 }
 
 /** Letra larga (CJK, kana, hangul, sinais de largura inteira): 12 px na Fusion. */
@@ -65,26 +25,6 @@ const larga = (c: number) => c >= 0x2e80 && !(c >= 0xff61 && c <= 0xffdc)
 
 /** Sílaba ou letra do hangul (coreano). */
 const hangul = (c: number) => (c >= 0xac00 && c <= 0xd7af) || (c >= 0x1100 && c <= 0x11ff) || (c >= 0x3130 && c <= 0x318f)
-
-/** Largura de um texto pela regra de cada letra. */
-function medir(s: string, latina: (ch: string) => number): number {
-  let w = 0
-  for (const ch of s) {
-    w += larga(ch.codePointAt(0) ?? 0) ? 12 : latina(ch)
-  }
-  return Math.ceil(w)
-}
-
-/**
- * Largura de um texto curto a 12 px (barras, títulos): Silkscreen 9 px por letra
- * (0,75 em); Fusion 12 nas letras CJK, 8 nas maiúsculas latinas, 6 no resto (medido).
- */
-export const larguraCurta = (s: string, pxLatina = 9) =>
-  ehCJK() ? medir(s, ch => (ch >= 'A' && ch <= 'Z' ? 8 : 6)) : Math.ceil([...s].length * pxLatina)
-
-/** Largura de um texto longo: Pixelify 10 px ~5,4 por letra (com folga); Fusion 12 px como acima. */
-export const larguraLonga = (s: string, pxLatina = 5.4) =>
-  ehCJK() ? medir(s, ch => (ch >= 'A' && ch <= 'Z' ? 8 : 6)) : Math.ceil([...s].length * pxLatina)
 
 // ---------------------------------------------------------------- quebra de linha CJK
 
@@ -123,7 +63,7 @@ export function pedacos(s: string): string[] {
 }
 
 /** Quebra um texto em linhas de até `max` px, pela largura medida (chinês, japonês, coreano). */
-export function quebrarPorLargura(s: string, max: number, medida: (s: string) => number = larguraLonga): string[] {
+export function quebrarPorLargura(s: string, max: number, medida: (s: string) => number = medidaPx('longa')): string[] {
   const linhas: string[] = []
   let atual = ''
   for (const p of pedacos(s)) {
@@ -148,7 +88,7 @@ export function quebrarPorLargura(s: string, max: number, medida: (s: string) =>
  * Letras desenhadas como formas (o app 18.x não aceita fonte embutida num Svg
  * sem isInteractive). O mapa LETRAS_PX (arte.ts, de letras_pixel.py) traz cada
  * letra de cada fonte e tamanho usados, rasterizada sem suavização: k = Silkscreen
- * (8, 12, 16, 24), p = Pixelify Sans 500 (10, 12, 14, 15), f12_<idioma> = Fusion
+ * (8, 12, 16, 24), f12_<idioma> = Fusion
  * Pixel 12 (chinês, japonês e coreano, que usam sempre 12 px).
  *
  * Forma (provada no app em 07/12/2026, as duas aparecem): 'path' = um <path> só
@@ -161,9 +101,9 @@ export type EstiloPx = {
   /** posição: x da âncora e y da linha de base, como no <text> */
   x: number
   y: number
-  /** 'curta' (Silkscreen; barras, títulos) ou 'longa' (Pixelify; balões, Livro). Padrão: curta */
+  /** 'curta' (barras, títulos) ou 'longa' (balões, Livro; tamanhos em LONGA_EM_SILKSCREEN). Padrão: curta */
   familia?: 'curta' | 'longa'
-  /** em px, como o font-size do <text>. Padrão: 12 (curta), 10 (longa); no CJK é sempre 12 */
+  /** em px, como o font-size do <text>. Padrão: 12 (curta), 10 (longa, desenhada em Silkscreen 8); no CJK é sempre 12 */
   tamanho?: number
   ancora?: 'start' | 'middle' | 'end'
   /** classes CSS (padrão 't': miolo claro com contorno escuro); vale o .n, o fill no style... */
@@ -248,16 +188,26 @@ function letra(estilo: string, ch: string): Letra | null {
   return l
 }
 
-const TAMANHOS = { curta: [8, 12, 16, 24], longa: [10, 12, 14, 15] } as const
+const TAMANHOS = { curta: [8, 12, 16, 24] } as const
 
 /** A chave do mapa para uma família e tamanho no idioma atual. */
 export function estiloDoMapa(familia: 'curta' | 'longa' = 'curta', tamanho?: number): string {
   if (ehCJK()) return `f12_${idioma()}`
-  const lista = TAMANHOS[familia]
   const alvo = tamanho ?? (familia === 'curta' ? 12 : 10)
+  if (familia === 'longa') return LONGA_EM_SILKSCREEN(alvo)
+  const lista = TAMANHOS.curta
   const t = lista.reduce((a, b) => (Math.abs(b - alvo) < Math.abs(a - alvo) ? b : a))
-  return (familia === 'curta' ? 'k' : 'p') + t
+  return `k${t}`
 }
+
+/**
+ * Textos longos nos idiomas latinos (escolha do usuário, 07/12/2026): a Pixelify
+ * não tem grade de pixel exata e, virando pixel, entortava letras e números (o 5
+ * parecia S). Passam para a Silkscreen, a mesma das barras: Livro e balões da
+ * cena (10 px) em 8; balões do hover (14) e 2ª linha da lua nova (12) em 12; a
+ * frase grande da lua nova (15) em 16.
+ */
+const LONGA_EM_SILKSCREEN = (t: number) => (t <= 10 ? 'k8' : t >= 15 ? 'k16' : 'k12')
 
 /** A letra no estilo; se faltar, a de outro mapa de mesmo tamanho (CJK fora do idioma) ou um vão. */
 function letraOuVao(estilo: string, ch: string, tam: number): Letra {
@@ -284,52 +234,82 @@ export const medidaPx = (familia: 'curta' | 'longa' = 'longa', tamanho?: number)
 /** dx dy com o menos servindo de separador (o espaço vira %20 no endereço do Svg). */
 const par = (a: number, b: number) => `${a}${b < 0 ? '' : ' '}${b}`
 
+/**
+ * Os textos desenhados enquanto a coleta está aberta (`coletarTextos`): vão para o
+ * texto alternativo da cena, já que as letras agora são formas.
+ */
+let coleta: string[] | null = null
+
+/** Roda `f` e devolve também os textos que ele desenhou (sem repetir, na ordem). */
+export function coletarTextos<T>(f: () => T): { valor: T; textos: string[] } {
+  const antes = coleta
+  coleta = []
+  try {
+    const valor = f()
+    return { valor, textos: [...new Set(coleta)] }
+  } finally {
+    coleta = antes
+  }
+}
+
+/** Por estilo e texto: a largura e o desenho relativos a (0, 0); o mesmo texto volta a cada quadro. */
+type Desenho = { largura: number; d: string; defs: string[]; usos: string }
+const DESENHOS = new Map<string, Desenho>()
+
+function desenhoDe(s: string, familia: 'curta' | 'longa', tamanho: number | undefined): Desenho {
+  const chave = `${familia}|${tamanho ?? ''}|${s}`
+  const pronto = DESENHOS.get(chave)
+  if (pronto !== undefined) return pronto
+  const e = estiloDoMapa(familia, tamanho)
+  const tam = tamanho ?? 12
+  const letras = [...s].map(ch => [ch, letraOuVao(e, ch, tam)] as const)
+  // path: depois do M x y, tudo relativo (vale para qualquer posição)
+  let d = ''
+  let px = 0
+  let py = 0
+  let cx = 0
+  // use: uma forma por letra nos defs, cada uso deslocado
+  const defs: string[] = []
+  let usos = ''
+  for (const [ch, l] of letras) {
+    if (l.r.length > 0) {
+      const id = `L${e.replace(/[^a-zA-Z0-9]/g, '')}_${(ch.codePointAt(0) ?? 0).toString(36)}`
+      let dl = 'M0 0'
+      let lx = 0
+      let ly = 0
+      for (const [rx, ry, rw, rh] of l.r) {
+        d += `m${par(cx + rx - px, ry - py)}h${rw}v${rh}h${-rw}z`
+        px = cx + rx
+        py = ry
+        dl += `m${par(rx - lx, ry - ly)}h${rw}v${rh}h${-rw}z`
+        lx = rx
+        ly = ry
+      }
+      const def = `<path id="${id}" d="${dl}"/>`
+      if (!defs.includes(def)) defs.push(def)
+      usos += `<use href="#${id}" x="${cx}"/>`
+    }
+    cx += l.av
+  }
+  const novo = { largura: cx, d, defs, usos }
+  if (DESENHOS.size > 2000) DESENHOS.clear()
+  DESENHOS.set(chave, novo)
+  return novo
+}
+
 /** O texto como formas em pixel (pedaço de SVG), no lugar de um <text>. */
 export function textoEmPixels(s: string, estilo: EstiloPx): string {
-  const familia = estilo.familia ?? 'curta'
-  const e = estiloDoMapa(familia, estilo.tamanho)
-  const tam = estilo.tamanho ?? 12
-  const letras = [...s].map(ch => [ch, letraOuVao(e, ch, tam)] as const)
-  const largura = letras.reduce((w, [, l]) => w + l.av, 0)
-  const x = Math.round(estilo.x - (estilo.ancora === 'middle' ? largura / 2 : estilo.ancora === 'end' ? largura : 0))
+  coleta?.push(s)
+  const ds = desenhoDe(s, estilo.familia ?? 'curta', estilo.tamanho)
+  const x = Math.round(estilo.x - (estilo.ancora === 'middle' ? ds.largura / 2 : estilo.ancora === 'end' ? ds.largura : 0))
   const y = Math.round(estilo.y)
   const attrs = ` class="${estilo.classe ?? 't'}"${estilo.style === undefined ? '' : ` style="${estilo.style}"`}`
   if (estilo.forma === 'use') {
     const defs: string[] = []
-    let usos = ''
-    let cx = 0
-    for (const [ch, l] of letras) {
-      if (l.r.length > 0) {
-        const id = `L${e.replace(/[^a-zA-Z0-9]/g, '')}_${(ch.codePointAt(0) ?? 0).toString(36)}`
-        let d = 'M0 0'
-        let px = 0
-        let py = 0
-        for (const [rx, ry, rw, rh] of l.r) {
-          d += `m${par(rx - px, ry - py)}h${rw}v${rh}h${-rw}z`
-          px = rx
-          py = ry
-        }
-        const def = `<path id="${id}" d="${d}"/>`
-        const alvo = estilo.defs ?? defs
-        if (!alvo.includes(def)) alvo.push(def)
-        usos += `<use href="#${id}" x="${cx}"/>`
-      }
-      cx += l.av
-    }
+    const alvo = estilo.defs ?? defs
+    for (const def of ds.defs) if (!alvo.includes(def)) alvo.push(def)
     const proprias = defs.length > 0 ? `<defs>${defs.join('')}</defs>` : ''
-    return `${proprias}<g${attrs} transform="translate(${x} ${y})">${usos}</g>`
+    return `${proprias}<g${attrs} transform="translate(${x} ${y})">${ds.usos}</g>`
   }
-  let d = `M${x} ${y}`
-  let px = x
-  let py = y
-  let cx = x
-  for (const [, l] of letras) {
-    for (const [rx, ry, rw, rh] of l.r) {
-      d += `m${par(cx + rx - px, y + ry - py)}h${rw}v${rh}h${-rw}z`
-      px = cx + rx
-      py = y + ry
-    }
-    cx += l.av
-  }
-  return d.length <= `M${x} ${y}`.length ? '' : `<path${attrs} d="${d}"/>`
+  return ds.d === '' ? '' : `<path${attrs} d="M${x} ${y}${ds.d}"/>`
 }

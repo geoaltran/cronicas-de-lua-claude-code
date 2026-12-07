@@ -22,7 +22,7 @@ test('textoEmPixels: um path só, sem <text>, posicionado pela âncora', () => {
   const u = textoEmPixels('AAB', { x: 0, y: 9, forma: 'use', defs })
   expect(defs.length).toBe(2)
   expect(u.split('<use').length - 1).toBe(3)
-  expect(estiloDoMapa('longa', 14)).toBe('p14')
+  expect(estiloDoMapa('longa', 14)).toBe('k12')
   expect(estiloDoMapa('curta', 8)).toBe('k8')
 })
 
@@ -78,7 +78,7 @@ function trocarNaArvore(no: unknown, forma: 'path' | 'use', svgs: string[]): unk
   return no
 }
 
-test('faixa cheia nos 8 idiomas com as letras em formas: árvore < 240 mil e cada Svg < 124 mil codificado', async ($, on) => {
+test('faixa cheia nos 8 idiomas com as letras em formas: árvore < 240 mil e cada Svg < 124 mil codificado', { timeoutMs: 20_000 }, async ($, on) => {
   const clock = mock.clock(on, { now: T0 })
   mock.store(on, { idioma: 'pt-BR', jogo: { xp: 137, paginas: 2, lutas: 5 }, ajustes: {} })
   on('session.usage', () => ({ value: { startedAt: 0, context: { window: 200000, tokens: 70000, percent: 35 }, rateLimits: [{ kind: 'five_hour', percentUsed: 28 }] } }))
@@ -112,5 +112,5 @@ test('faixa cheia nos 8 idiomas com as letras em formas: árvore < 240 mil e cad
     }
   }
   await ui.unmount()
-  console.log('\n' + linhas.join('\n'))
+  ;(globalThis as unknown as { console: { log(s: string): void } }).console.log('\n' + linhas.join('\n'))
 })

@@ -8,10 +8,10 @@
 // bate no escudo e tira 1 ou 2 pontos, sem passar da metade do bloco da
 // tarefa atual; a tarefa concluída desce a vida até o fim do bloco; o golpe
 // final é crítico (número grande dourado, cena tremendo).
-import { type Doc, esc, r } from './base'
+import { type Doc, r } from './base'
 import type { Chefao } from '../types'
 import { DESFAZ, F, corpoMonstro, desfazer, monstroInfo } from './luta'
-import { familiaCurta } from './fontes'
+import { textoEmPixels } from './fontes'
 import { t } from './t'
 
 /** A ordem da jornada: uma página das Crônicas por chefão. */
@@ -297,7 +297,7 @@ export function barraDeVida(d: Doc, c: Chefao, x: number, y: number, w: number, 
   // no céu claro, o nome escuro de sempre; no céu escuro, dourado-claro com
   // contorno escuro de 1 px (o traço vai por baixo do preenchimento)
   const cor = nomeClaro ? `fill:${NOME_CLARO};stroke:${O};stroke-width:2px;paint-order:stroke;stroke-linejoin:miter` : `fill:${O}`
-  s += `<text x="${x + 3}" y="${y - 4}" style="font-family:${familiaCurta()};font-size:12px;${cor}">${esc(nome)}</text>`
+  s += textoEmPixels(nome, { x: x + 3, y: y - 4, classe: '', style: cor })
   return `<g>${s}</g>`
 }
 
@@ -320,7 +320,7 @@ export function paginaRecuperada(d: Doc, c: Chefao, p: PalcoChefao): string {
   if (c.pagina === 10) {
     linhas.push(t('chefao.novo_jogo'))
   }
-  const txt = linhas.map((l, i) => `<text class="t m" x="${cx}" y="${44 + i * 16}" style="fill:#ffe27a">${esc(l)}</text>`).join('')
+  const txt = linhas.map((l, i) => textoEmPixels(l, { x: cx, y: 44 + i * 16, ancora: 'middle', style: 'fill:#ffe27a' })).join('')
   const sobe: [number, string][] = Array.from({ length: 8 }, (_, k) => [de + k * 2 * F, `translateY(${-k}px)`])
   return d.janela(de, c.caiu + QUEDA_MS, p.agora, d.pista(sobe, p.agora, txt))
 }
