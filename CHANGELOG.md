@@ -2,6 +2,9 @@
 
 What changed in each version of The Chronicles of Lua. To update, run `/plugin marketplace update cronicas-de-lua` and then `/plugin update cronicas-de-lua@cronicas-de-lua`; in the desktop app, where `/plugin` only opens the plugins window, run `claude plugin marketplace update cronicas-de-lua` and `claude plugin update cronicas-de-lua@cronicas-de-lua` in the Terminal (`/cronicas updates` shows the same).
 
+## 1.2.1 · 2026-12-08
+- **Wide screens:** on a big monitor with the app maximized, the scene used to stop at 958 px and leave an empty strip on the right. It now fills the whole band (up to 2874 px): the scrolling layers repeat and the sky carries on at the edges, with the moon and castle still appearing only once. Bands up to 958 px look exactly as before.
+
 ## 1.2.0 · 2026-12-07
 - **Pixel lettering is back.** Every word in the game (bars, boss names, stage titles, tooltips, the new-moon notice and Lua's Book) is drawn as pixel art again, without embedding a font, so it works in the new desktop app.
 - **Easier to read:** long texts (tooltips and the Book) now use Silkscreen, the same pixel font as the bars, instead of Pixelify Sans, whose letters and numbers came out bent at small sizes. Chinese, Japanese and Korean keep Fusion Pixel.
