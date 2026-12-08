@@ -121,12 +121,47 @@ export class Doc {
   rolo(conteudo: string, desloc: number, pxPorS: number, paraEmMs?: number): string {
     const o = mod(desloc, P)
     if (pxPorS <= 0 || (paraEmMs !== undefined && paraEmMs <= 0)) {
-      return `<g style="transform:translateX(${-r(o)}px)">${conteudo}</g>`
+      return this.largo(`<g style="transform:translateX(${-r(o)}px)">${conteudo}</g>`)
     }
     const dur = (P / pxPorS) * 1000
     const voltas = paraEmMs === undefined ? 'infinite' : `${(o / P + paraEmMs / dur).toFixed(5)} forwards`
     const k = this.anim(`from{transform:translateX(0)}to{transform:translateX(-${P}px)}`, dur, `steps(${P})`, -(o / P) * dur, voltas)
-    return `<g class="${k}">${conteudo}</g>`
+    return this.largo(`<g class="${k}">${conteudo}</g>`)
+  }
+
+  /**
+   * Largura da cena (px de arte). Acima de 958 a camada rolada não cobre a
+   * faixa inteira: `largo` repete o resultado a cada 958 px, cada cópia
+   * recortada na sua fatia (sem sobrepor: brilhos semitransparentes não somam).
+   */
+  largura = 0
+  private fatias: string[] = []
+
+  private fatia(k: number, ultima: boolean): string {
+    const chave = `${k}${ultima ? 'u' : ''}`
+    const id = this.fatias.find(f => f.startsWith(`${chave}:`))?.slice(chave.length + 1)
+    if (id !== undefined) {
+      return id
+    }
+    const novo = this.id('fx')
+    const x0 = k === 0 ? -4000 : k * P
+    const x1 = ultima ? 8000 : (k + 1) * P
+    this.defs.push(`<clipPath id="${novo}" clipPathUnits="userSpaceOnUse"><rect x="${x0}" y="-4000" width="${x1 - x0}" height="8000"/></clipPath>`)
+    this.fatias.push(`${chave}:${novo}`)
+    return novo
+  }
+
+  private largo(rolado: string): string {
+    const n = Math.ceil(this.largura / P)
+    if (n <= 1) {
+      return rolado
+    }
+    const id = this.id('rl')
+    let s = `<g clip-path="url(#${this.fatia(0, false)})"><g id="${id}">${rolado}</g></g>`
+    for (let k = 1; k < n; k++) {
+      s += `<g clip-path="url(#${this.fatia(k, k === n - 1)})"><use href="#${id}" x="${k * P}"/></g>`
+    }
+    return s
   }
 
   /**

@@ -17,7 +17,8 @@ const PAD = 241 // (960 - 479 + 1) / 2, como em previa_cenario.py
 const QW = 80
 const PES_Q = 96
 export const LARGURA_MIN = 508
-export const LARGURA_MAX = 958
+/** 3 voltas das camadas (o céu em espelho cobre até ~2880). Antes era 958 e sobrava vazio em telas largas. */
+export const LARGURA_MAX = 2874
 
 export type Modo = 'compacto' | 'chefao'
 
@@ -1413,15 +1414,17 @@ function cenarioBioma(d: Doc, v: Vista, dist: number, soCeu: boolean, nome: stri
     partes.push(`<use href="${d.img(pre + 'lua')}" x="${b.lua.x - x0}" y="${b.lua.y_tela - topo}"/>`)
   }
   // estrelas cintilando, só no céu limpo (posições do cenario_bioma.py)
-  for (const [sx, sy, fase, cor] of b.estrelas) {
-    const x = sx - x0
-    if (x < -8 || x > W) {
-      continue
+  for (const [sx0, sy, fase, cor] of b.estrelas) {
+    for (const sx of noCeuLargo(sx0, x0, W)) {
+      const x = sx - x0
+      if (x < -8 || x > W) {
+        continue
+      }
+      const ms = 220
+      const seq: Q[] = [[0, ms], [1, ms], [2, ms], [3, ms], [-1, ms * 4]]
+      const tira = cor === 1 ? COR_ESTRELA[b.estrela_cor] ?? 'p_estrela_azul' : 'p_estrela'
+      partes.push(d.tira(tira, x, sy, 7, 7, seq, agora + fase * 440))
     }
-    const ms = 220
-    const seq: Q[] = [[0, ms], [1, ms], [2, ms], [3, ms], [-1, ms * 4]]
-    const tira = cor === 1 ? COR_ESTRELA[b.estrela_cor] ?? 'p_estrela_azul' : 'p_estrela'
-    partes.push(d.tira(tira, x, sy, 7, 7, seq, agora + fase * 440))
   }
   // estrelas cadentes nos céus escuros (menos na luta, nenhuma na economia)
   if (b.ceu_escuro && v.economia !== true) {
@@ -1584,7 +1587,78 @@ function cenarioBioma(d: Doc, v: Vista, dist: number, soCeu: boolean, nome: stri
   return partes.join('')
 }
 
+/** Largura do fundo parado (o céu): o mundo vai de 0 a 960. */
+const MUNDO = 960
+
+/**
+ * Largura da beirada do céu que se repete numa cena mais larga que o mundo:
+ * longe da lua e do castelo (no meio), que nunca aparecem duas vezes.
+ */
+const BEIRADA = 240
+
+/** Quantas beiradas faltam à esquerda e à direita do mundo para cobrir a cena. */
+const beiradas = (x0: number, W: number): readonly [number, number] => [
+  x0 < 0 ? Math.ceil(-x0 / BEIRADA) : 0,
+  x0 + W > MUNDO ? Math.ceil((x0 + W - MUNDO) / BEIRADA) : 0,
+]
+
+/**
+ * Fundo parado numa cena mais larga que o mundo (faixa acima de 958 px): dos
+ * lados, a beirada do céu (0..240 e 720..960) em vai-e-volta (espelhada, depois
+ * direita, ...), sem emenda. `desenhar(x0, W)` desenha o trecho do mundo que
+ * começa em x0.
+ */
+function fundoLargo(d: Doc, x0: number, W: number, desenhar: (x0: number, W: number) => string): string {
+  const [nE, nD] = beiradas(x0, W)
+  if (nE === 0 && nD === 0) {
+    return desenhar(x0, W)
+  }
+  const id = d.id('fl')
+  const recorte = (a: number) => {
+    const c = d.id('fc')
+    d.defs.push(`<clipPath id="${c}" clipPathUnits="userSpaceOnUse"><rect x="${a}" y="-4000" width="${BEIRADA}" height="8000"/></clipPath>`)
+    return c
+  }
+  let s = `<g transform="translate(${-x0},0)"><g id="${id}">${desenhar(0, MUNDO)}</g></g>`
+  const copia = (c: string, tx: number, espelho: boolean) =>
+    `<g transform="translate(${tx},0)${espelho ? ' scale(-1,1)' : ''}"><g clip-path="url(#${c})"><use href="#${id}"/></g></g>`
+  if (nE > 0) {
+    const c = recorte(0)
+    for (let j = 1; j <= nE; j++) {
+      s += j % 2 === 1 ? copia(c, -(j - 1) * BEIRADA - x0, true) : copia(c, -j * BEIRADA - x0, false)
+    }
+  }
+  if (nD > 0) {
+    const c = recorte(MUNDO - BEIRADA)
+    for (let j = 1; j <= nD; j++) {
+      s += j % 2 === 1 ? copia(c, 2 * MUNDO + (j - 1) * BEIRADA - x0, true) : copia(c, j * BEIRADA - x0, false)
+    }
+  }
+  return s
+}
+
+/** Um enfeite preso ao céu (x no mundo) e as cópias dele nas beiradas repetidas, quando a cena é larga. */
+function noCeuLargo(x: number, x0: number, W: number): number[] {
+  const [nE, nD] = beiradas(x0, W)
+  const xs = [x]
+  if (x < BEIRADA) {
+    for (let j = 1; j <= nE; j++) {
+      xs.push(j % 2 === 1 ? -x - (j - 1) * BEIRADA : x - j * BEIRADA)
+    }
+  }
+  if (x >= MUNDO - BEIRADA) {
+    for (let j = 1; j <= nD; j++) {
+      xs.push(j % 2 === 1 ? 2 * MUNDO + (j - 1) * BEIRADA - x : x + j * BEIRADA)
+    }
+  }
+  return xs
+}
+
 function fundoBioma(d: Doc, b: Bioma, pre: string, x0: number, W: number, y: number): string {
+  return fundoLargo(d, x0, W, (x0, W) => fundoBiomaTrecho(d, b, pre, x0, W, y))
+}
+
+function fundoBiomaTrecho(d: Doc, b: Bioma, pre: string, x0: number, W: number, y: number): string {
   const nome = pre + 'fundo'
   const c = art(nome)
   const u = d.img(nome)
@@ -1646,7 +1720,7 @@ function cenario(d: Doc, v: Vista, dist: number, soCeu = false): string {
   const cen = META.cenario.camadas
 
   // 1. fundo parado (céu, Lua do céu, castelo)
-  partes.push(`<use href="${d.img('fundo')}" x="${-x0}" y="${-fundoTopo}"/>`)
+  partes.push(fundoLargo(d, x0, W, x => `<use href="${d.img('fundo')}" x="${-x}" y="${-fundoTopo}"/>`))
 
   // Lua do céu minguando conforme o luar (cache) acaba
   partes.push(luaDoCeu(d, v, x0, fundoTopo))
@@ -2616,6 +2690,8 @@ function montarCena(v: Vista): { svg: string; fundo: string; frente: string; lar
   }
   const d = new Doc()
   const dc = new Doc('c') // o cenário: ids próprios para caber junto no SVG único
+  d.largura = v.W
+  dc.largura = v.W
   const H = alturaCena(v.modo)
   const dist = distancia(v.caminho, v.agora)
   const l = luar(v.hud, v.agora)
